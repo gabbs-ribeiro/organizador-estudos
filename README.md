@@ -8,6 +8,8 @@
 5. (Opcional, para testar rápido) Em **Authentication > Providers > Email**, desative "Confirm email".
 6. `npm run dev` e abra o endereço exibido. Crie a conta, vá em **Semana** e clique em **Gerar semana pela rotina**.
 
+A aba **Missões** guarda o progresso na tabela `quest_progress`. Para o editar o plano, mexa em `src/lib/quests.js` (não troque os ids das tarefas).
+
 Para uma instalação existente, execute novamente `supabase/schema.sql` no SQL Editor do Supabase para adicionar o campo de tempo de prática às metas.
 
 ## Deploy na Vercel

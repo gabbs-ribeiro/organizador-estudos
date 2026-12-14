@@ -59,3 +59,9 @@ export const notebook = {
   moveBySource: (type, id, subject_id) => supabase.from('notebook_notes').update({ subject_id }).eq('source_type', type).eq('source_id', id).then(ok),
   unlink: (type, id) => supabase.from('notebook_notes').delete().eq('source_type', type).eq('source_id', id).then(ok),
 }
+export const quests = {
+  list: () => supabase.from('quest_progress').select('task_key').then(ok),
+  set: (task_key, on) => (on
+    ? supabase.from('quest_progress').upsert({ task_key }, { onConflict: 'user_id,task_key', ignoreDuplicates: true })
+    : supabase.from('quest_progress').delete().eq('task_key', task_key)).then(ok),
+}
