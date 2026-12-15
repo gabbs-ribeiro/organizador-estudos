@@ -27,8 +27,8 @@ export default async function handler(req, res) {
   const body = String(text).trim().slice(0, 8000)
   if (body.length < 40) return res.status(400).json({ error: 'A anotação está curta demais para gerar perguntas.' })
 
-  const prompt = `Crie 5 perguntas de múltipla escolha, em português do Brasil, para eu revisar a anotação abaixo.
-Regras: use somente informações da anotação; 4 alternativas por pergunta, só uma correta; alternativas erradas plausíveis; sem "todas as anteriores"; "correct" é o índice (0 a 3) da alternativa certa.
+  const prompt = `Crie 5 perguntas de múltipla escolha, em português do Brasil, para eu revisar a anotação o conteudo estudado dentro da anotaçao abaixo.
+Regras: use somente informações sobre o assunto da anotação; 4 alternativas por pergunta, só uma correta; alternativas erradas plausíveis; sem "todas as anteriores"; "correct" é o índice (0 a 3) da alternativa certa.
 
 Título: ${title}
 Anotação:
