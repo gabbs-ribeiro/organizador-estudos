@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { notebook } from '../services/api'
 import { Highlighted } from './NoteArea'
 import { sanitize, decorate, plainToHtml } from '../lib/richtext'
+import { subjectColor } from '../lib/subjectColor'
 
 const SIZES = [['Pequeno', 14], ['Normal', 18], ['Grande', 26], ['Título', 36], ['Enorme', 48]]
 const COLORS = ['#f3f3f3', '#6ea8ff', '#7ee0a3', '#ffd166', '#ff8a80', '#b8a8ff']
@@ -69,7 +70,7 @@ export default function NoteScreen({ note: first, subject, subjects, startEditin
   const closeMoveDialog = () => { if (!moving) { setShowMoveDialog(false); setDestinationId(''); setErr('') } }
   const date = dmy(note.source_date || (note.created_at || '').slice(0, 10))
   return (
-    <div className="screen">
+    <div className="screen" style={{ '--c': subjectColor(subjects, subject.id) }}>
       <header className="sbar">
         <button className="ghost" onClick={() => (editing && note.id ? (setEditing(false), setErr('')) : onClose())}>← {editing ? 'Cancelar' : 'Voltar'}</button>
         <div className="row">
@@ -79,17 +80,21 @@ export default function NoteScreen({ note: first, subject, subjects, startEditin
         </div>
       </header>
       <main className="swrap">
-        <span className="pill">{subject.name} · {SRC[note.source_type] || 'Anotação'}{date && ` · ${date}`}</span>
-        {!editing && note.id && subjects.some((s) => s.id !== subject.id) && <div className="note-move">
-          <button className="ghost" onClick={() => { setDestinationId(''); setErr(''); setShowMoveDialog(true) }}>Transferir</button>
-        </div>}
-        {editing ? <input className="stitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" aria-label="Título" /> : <h1 className="sh1">{note.title}</h1>}
+        <header className="note-head">
+          <div className="note-top">
+            <span className="note-meta"><span className="sj-badge" aria-hidden="true">{subject.name.trim().charAt(0).toUpperCase()}</span><span className="wk-eyebrow">{subject.name} · {SRC[note.source_type] || 'Anotação'}{date && ` · ${date}`}</span></span>
+            {!editing && note.id && subjects.some((s) => s.id !== subject.id) && <button className="ghost" onClick={() => { setDestinationId(''); setErr(''); setShowMoveDialog(true) }}>Transferir</button>}
+          </div>
+          {editing ? <input className="stitle" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título" aria-label="Título" /> : <h1 className="sh1">{note.title}</h1>}
+        </header>
         {err && !showMoveDialog && <p role="alert" className="err">{err}</p>}
-        {editing
-          ? <div ref={ed} className="editor" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto da anotação" onInput={onInput}
-              onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }} />
-          : note.body_html ? <div className="rich" dangerouslySetInnerHTML={{ __html: sanitize(note.body_html) }} />
-          : note.body ? <div className="plain"><Highlighted text={note.body} /></div> : <p className="muted">Sem descrição.</p>}
+        <article className="note-body">
+          {editing
+            ? <div ref={ed} className="editor" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto da anotação" onInput={onInput}
+                onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')) }} />
+            : note.body_html ? <div className="rich" dangerouslySetInnerHTML={{ __html: sanitize(note.body_html) }} />
+            : note.body ? <div className="plain"><Highlighted text={note.body} /></div> : <p className="muted">Sem descrição.</p>}
+        </article>
       </main>
       {showMoveDialog && <div className="overlay" onClick={closeMoveDialog}>
         <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="move-note-title" onClick={(e) => e.stopPropagation()}>

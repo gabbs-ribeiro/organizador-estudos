@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notebook } from '../services/api'
 import NoteScreen from '../components/NoteScreen'
+import { subjectColor } from '../lib/subjectColor'
 
 const SRC = { manual: 'Anotação', task: 'Tarefa', goal_log: 'Realização' }
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
-// cada matéria ganha uma cor pela ordem de criação (as 8 primeiras não se repetem e a cor não muda depois)
-const COLORS = ['#ff9f5a', '#4fd1c5', '#f26d9b', '#b08cff', '#6ec1ff', '#7ee0a3', '#ffd166', '#ff8a80']
 const lastUpdate = (list) => list.reduce((m, n) => { const d = (n.updated_at || n.created_at || '').slice(0, 10); return d > m ? d : m }, '')
 
 // Caderno: um card por matéria. Clicar no card abre as anotações; clicar na anotação abre a tela cheia.
@@ -21,8 +20,6 @@ export default function Notebook() {
     await Promise.all([subjectsLoad, notesLoad])
   }, [])
   useEffect(() => { load() }, [load])
-  const rank = new Map([...subs].sort((x, y) => (x.created_at || '').localeCompare(y.created_at || '')).map((x, i) => [x.id, i]))
-  const colorOf = (id) => COLORS[(rank.get(id) || 0) % COLORS.length]
   const guard = async (fn) => { try { await fn(); await load() } catch (e) { setErr(/duplicate/i.test(e.message) ? 'Já existe uma matéria com esse nome.' : e.message) } }
   const addSub = (e) => { e.preventDefault(); const n = name.trim(); if (!n) return; guard(async () => { const s = await notebook.addSubject(n); setOpen(s.id); setName(''); setAdding(false) }) }
   const delSub = (s, count) => window.confirm(`Excluir a matéria "${s.name}" e suas ${count} anotações? Isso não pode ser desfeito.`) && guard(() => notebook.removeSubject(s.id))
@@ -45,7 +42,7 @@ export default function Notebook() {
           {subs.map((s) => {
             const list = notes.filter((n) => n.subject_id === s.id), isOpen = open === s.id, upd = lastUpdate(list)
             return (
-              <section key={s.id} className={`sj${isOpen ? ' open' : ''}`} style={{ '--c': colorOf(s.id) }}>
+              <section key={s.id} className={`sj${isOpen ? ' open' : ''}`} style={{ '--c': subjectColor(subs, s.id) }}>
                 <button className="sj-top" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)}>
                   <span className="sj-row"><span className="sj-badge" aria-hidden="true">{s.name.trim().charAt(0).toUpperCase()}</span><span className="sj-count">{plural(list.length, 'anotação', 'anotações')}</span></span>
                   <span className="sj-name">{s.name}</span>

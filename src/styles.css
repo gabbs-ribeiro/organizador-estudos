@@ -132,10 +132,10 @@ button.chk{background:none;padding:0;cursor:pointer;color:transparent;width:26px
 button.entry{display:flex;flex-direction:column;width:100%;text-align:left;border:0;border-left:4px solid transparent;color:inherit;font:inherit;cursor:pointer}
 button.entry.done{border-left-color:var(--ac)}button.entry:hover{background:#333}
 .viewer{position:fixed;inset:0;background:rgba(0,0,0,.78);display:grid;place-items:center;padding:1rem;z-index:60}
-.sheet{background:var(--card);border-radius:28px;padding:1.5rem 1.6rem;width:100%;max-width:760px;max-height:92vh;overflow:auto}
-.sheet h2{font-size:1.9rem;font-weight:300;line-height:1.2;margin:1.1rem 0 .3rem;letter-spacing:-.02em}
-.sheet .body{white-space:pre-wrap;font-size:1.08rem;line-height:1.75;margin:1.2rem 0;overflow-wrap:anywhere}
-@media(max-width:700px){.viewer{padding:0}.sheet{height:100%;max-height:100%;border-radius:0;padding:1.2rem}.sheet h2{font-size:1.6rem}}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:30px;padding:1.1rem;width:100%;max-width:780px;max-height:92vh;overflow:auto}
+.sheet h2{font-size:clamp(1.7rem,4.5vw,2.3rem);font-weight:600;line-height:1.15;margin:.2rem 0 0;letter-spacing:-.03em;overflow-wrap:anywhere}
+.sheet .body{white-space:pre-wrap;font-size:1.08rem;line-height:1.75;overflow-wrap:anywhere}
+@media(max-width:700px){.viewer{padding:0}.sheet{height:100%;max-height:100%;border-radius:0;border:0;padding:.8rem}.sheet h2{font-size:1.7rem}}
 /* comentários // em verde (como em editor de código) */
 .cm{color:var(--ok)}
 .notearea{position:relative}
@@ -156,25 +156,24 @@ button.entry.done{border-left-color:var(--ac)}button.entry:hover{background:#333
 /* leitor: botão de caderno no canto superior esquerdo */
 .topbar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center}
 .topbar .addnb{order:1}.topbar>.row{order:2}.topbar .panel{order:3;flex:1 1 100%;background:var(--card2);border-radius:18px;padding:.7rem .9rem}
-.addnb.sel{outline:2px solid var(--ok);color:var(--ok)}.kindpill{display:inline-block;margin-top:1rem}.sheet .kindpill+h2{margin-top:.5rem}
+.addnb.sel{outline:2px solid var(--ok);color:var(--ok)}
 .chk-row{flex-direction:row!important;align-items:center;gap:.5rem}.chk-row input{width:auto}
 
 /* anotação em tela cheia + editor */
 .screen{position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto}
-.sbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.7rem 1rem;background:var(--bg);border-bottom:1px solid var(--line)}
+.sbar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.7rem max(1rem,calc((100% - 780px)/2 + 1.2rem));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .swrap{max-width:780px;margin:0 auto;padding:1.2rem 1.2rem 8rem}
-.note-move{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.8rem}
-.sh1{font-size:2.3rem;font-weight:300;line-height:1.15;margin:.8rem 0 1.2rem;letter-spacing:-.02em;overflow-wrap:anywhere}
-.stitle{width:100%;font-size:1.8rem;font-weight:300;margin:.8rem 0 1rem}
-.rich,.plain,.editor{font-size:18px;line-height:1.6;overflow-wrap:anywhere}.plain{white-space:pre-wrap}
-.editor{min-height:50vh;outline:none;background:var(--card);border-radius:20px;padding:1rem 1.1rem;caret-color:var(--ink)}
-.editor:focus{outline:2px solid var(--ac)}.rich div,.editor div{min-height:1.2em}
+.sh1{font-size:clamp(1.9rem,5vw,2.7rem);font-weight:600;line-height:1.12;margin:.6rem 0 0;letter-spacing:-.03em;overflow-wrap:anywhere}
+.stitle{width:100%;margin:.6rem 0 0;padding:.2rem 0 .35rem;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:var(--ink);font-family:var(--fd);font-size:clamp(1.7rem,4.5vw,2.4rem);font-weight:600;letter-spacing:-.03em}.stitle:focus-visible{outline:none;border-bottom-color:var(--c,var(--ac));box-shadow:0 2px 0 var(--c,var(--ac))}
+.rich,.plain,.editor{font-size:18px;line-height:1.7;overflow-wrap:anywhere}.plain{white-space:pre-wrap}
+.editor{min-height:45vh;outline:none;caret-color:var(--ink)}
+.rich div,.editor div{min-height:1.2em}
 .icon{width:44px;height:44px;border-radius:50%;border:0;background:var(--ac);color:var(--on-ac);display:grid;place-items:center;cursor:pointer}
-.tools{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:.4rem;align-items:center;overflow-x:auto;padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom,0px));background:#262626;border-top:1px solid var(--line)}
+.tools{position:fixed;left:50%;right:auto;bottom:calc(.8rem + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:.4rem;align-items:center;overflow-x:auto;max-width:calc(100% - 1.2rem);padding:.5rem .6rem;background:color-mix(in srgb,var(--card2) 92%,transparent);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .tools button{flex:none;min-width:40px;height:40px;padding:0 .8rem;border:0;border-radius:12px;background:var(--card2);color:var(--ink);font:inherit;cursor:pointer}
 .tools button:hover{background:#383838}.tools .sw{min-width:32px;width:32px;height:32px;padding:0;border-radius:50%;border:2px solid #666}
 .tools .sep{width:1px;height:26px;background:var(--line);flex:none}
-.hint{position:fixed;left:50%;bottom:4.6rem;transform:translateX(-50%);z-index:4;background:var(--card2);padding:.45rem 1rem;border-radius:999px;font-size:.9rem;white-space:nowrap}
+.hint{position:fixed;left:50%;bottom:5.6rem;transform:translateX(-50%);z-index:4;background:var(--card2);padding:.45rem 1rem;border-radius:999px;font-size:.9rem;white-space:nowrap}
 
 /* card principal: saudação + clima e hora */
 .today.hero{position:relative;overflow:hidden;padding:1.7rem;background:linear-gradient(135deg,#8b79f8 0%,#6f5cf0 55%,#5b7cf0 100%)}
@@ -308,3 +307,14 @@ h1,h2,h3,.brand,big,.sheet h2,.sh1,.stitle,.hero-hi h2,.today h2,.qx-lvl,.study-
 .nb-plus:hover{color:var(--ink);border-color:var(--ink)}.nb-plus.on{transform:rotate(45deg)}
 @media(max-width:700px){.sj-top{min-height:150px}}
 @media(prefers-reduced-motion:reduce){.nb-plus,.sj{transition:none}}
+/* anotação (leitura, edição e leitor do mural): cabeçalho e corpo em cards */
+.note-head{display:flex;flex-direction:column;gap:.2rem;padding:1.4rem 1.6rem;margin:.4rem 0 1rem;border:1px solid var(--line);border-radius:30px;background:radial-gradient(120% 160% at 0% 0%,color-mix(in srgb,var(--c,var(--pur)) 28%,transparent),transparent 55%),var(--card)}
+.note-head h1,.note-head h2{margin:.5rem 0 0}.note-head .pill{align-self:flex-start;margin-top:.7rem}
+.note-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.note-meta{display:flex;align-items:center;gap:.7rem;min-width:0}.note-head .wk-eyebrow{color:var(--c,var(--acd))}
+.note-meta .sj-badge{width:34px;height:34px;border-radius:12px;font-size:1rem;flex:none}
+.note-body{padding:1.4rem 1.6rem;background:var(--card);border:1px solid var(--line);border-radius:26px;min-height:30vh}
+.note-body:focus-within{border-color:var(--c,var(--ac));box-shadow:0 0 0 1px var(--c,var(--ac))}
+.sheet .topbar{margin-bottom:.2rem}.sheet .note-head{margin-top:.6rem}
+@media(max-width:700px){.note-head{padding:1.2rem 1.2rem;border-radius:26px}.note-body{padding:1.1rem 1.2rem;border-radius:22px}.swrap{padding:.8rem .8rem 8rem}.tools{left:.6rem;right:.6rem;transform:none;max-width:none}}
+.sheet>.small{margin:.8rem .4rem .2rem}
