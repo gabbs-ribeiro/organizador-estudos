@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasks, routines, goals } from '../services/api'
 import Viewer from '../components/Viewer'
 import RoutineEdit from '../components/RoutineEdit'
 import { iso, today, weekStart, addDays, DIAS, TASK_CATS, STATUS, fmtMin, fmtDur } from '../lib/util'
 
-// Item do mural: título da anotação em destaque; clicar abre a anotação expandida na tela.
-function Entry({ title, sub, done, onOpen }) {
-  return <button className={`entry${done ? ' done' : ''}`} onClick={onOpen}><span className="et">{title}</span><span className="muted small">{sub}</span></button>
+// Item compacto do dia: cor = matéria; preenchido = concluído, só contorno = ainda pendente.
+function Item({ cls, title, meta, done, onOpen }) {
+  return <li><button className={`wd-item ${cls}${done ? ' done' : ''}`} onClick={onOpen}><span className="wd-t">{title}</span><span className="wd-m">{meta}</span></button></li>
 }
+const weeksText = (off) => (off === 0 ? 'Esta semana' : off < 0 ? `${-off} ${off === -1 ? 'semana' : 'semanas'} atrás` : `Daqui a ${off} ${off === 1 ? 'semana' : 'semanas'}`)
+const dm = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
 const metaOf = (t) => [TASK_CATS[t.category] || t.category, `${fmtMin(t.est_minutes)} previstos`,
   t.actual_minutes != null ? `${fmtMin(t.actual_minutes)} reais` : t.work_seconds > 0 ? `Em atividade ${fmtDur(t.work_seconds)}` : null,
@@ -16,6 +18,11 @@ const metaOf = (t) => [TASK_CATS[t.category] || t.category, `${fmtMin(t.est_minu
 export default function Week() {
   const [off, setOff] = useState(0), [list, setList] = useState([]), [logs, setLogs] = useState([]), [rt, setRt] = useState([]), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [view, setView] = useState(null), [editing, setEditing] = useState(null)
   const start = addDays(weekStart(), off * 7)
+  const gridRef = useRef(null)
+  useEffect(() => { // no celular, abre já com o dia de hoje centralizado
+    const g = gridRef.current, now = g?.querySelector('.wd.now')
+    if (g) g.scrollLeft = now ? Math.max(0, now.offsetLeft - (g.clientWidth - now.clientWidth) / 2) : 0
+  }, [off])
   const load = useCallback(async () => {
     try {
       const a = iso(start), b = iso(addDays(start, 6))
@@ -37,45 +44,56 @@ export default function Week() {
   const theoryMinutes = minutesOfTasks(weekTasks)
   const practiceMinutes = minutesOfLogs(logs)
   const totalMinutes = theoryMinutes + practiceMinutes
+  const cats = [...new Set(weekTasks.map((t) => t.category))]
   return (
     <>
-      <div className="row between wrap"><h1>Mural da semana</h1>
-        <div className="row"><button className="ghost" onClick={() => setOff(off - 1)}>Anterior</button><button className="ghost" onClick={() => setOff(off + 1)}>Próxima</button></div></div>
-      <p className="muted">{start.toLocaleDateString('pt-BR')} a {addDays(start, 6).toLocaleDateString('pt-BR')}</p>
-      {err && <p role="alert" className="err">{err}</p>}{msg && <p role="status" className="ok">{msg}</p>}
-      <section className="study-summary" aria-label="Tempo de estudo da semana selecionada">
-        <article className="study-stat study-total"><span className="muted small">Tempo de estudo</span><strong>{fmtMin(totalMinutes)}</strong><span className="muted small">Semana selecionada</span></article>
-        <article className="study-stat"><span className="muted small">Estudo teórico</span><strong>{fmtMin(theoryMinutes)}</strong><span className="muted small">Tarefas registradas</span></article>
-        <article className="study-stat study-practice"><span className="muted small">Tempo de prática</span><strong>{fmtMin(practiceMinutes)}</strong><span className="muted small">Metas concluídas</span></article>
-      </section>
-      <div className="mural">
-        {DIAS.map((n, i) => {
-          const date = iso(addDays(start, i)), dt = list.filter((t) => t.task_date === date), dl = logs.filter((l) => l.log_date === date)
-          const visibleTasks = dt.filter((t) => t.status !== 'nao_realizada')
-          const nDone = visibleTasks.filter((t) => t.status === 'concluida').length, label = `${n}, ${date.split('-').reverse().join('/')}`
-          const theory = minutesOfTasks(visibleTasks), practice = minutesOfLogs(dl), total = theory + practice
-          return (
-            <section key={i} className={`day${date === today() ? ' now' : ''}`}>
-              <h2>{n} <span className="muted small">{date.split('-').reverse().slice(0, 2).join('/')}</span></h2>
-              <div className="day-study" aria-label={`Tempo de estudo: ${fmtMin(total)}`}>
-                <span><strong>Total</strong><b>{fmtMin(total)}</b></span>
-                <span><strong>Teórico</strong><b>{fmtMin(theory)}</b></span>
-                <span><strong>Prática</strong><b>{fmtMin(practice)}</b></span>
-              </div>
-              <div className="blk">
-                <h3>Tarefas <span className="pill">{nDone}/{visibleTasks.length}</span></h3>
-                {visibleTasks.length === 0 ? <p className="empty">Sem tarefas neste dia.</p> : visibleTasks.map((t) =>
-                  <Entry key={t.id} done={t.status === 'concluida'} title={t.note_title || t.title} sub={`${t.note_title ? t.title + ' · ' : ''}${STATUS[t.status]}`}
+      <div className="wk">
+        <header className="wk-head">
+          <div><span className="wk-eyebrow">{weeksText(off)}</span><h1>Mural da semana</h1></div>
+          <span className="wk-range">{dm(start)} – {dm(addDays(start, 6))}</span>
+        </header>
+        {err && <p role="alert" className="err">{err}</p>}{msg && <p role="status" className="ok">{msg}</p>}
+        <div className="wk-top">
+          <section className="study-summary" aria-label="Tempo de estudo da semana selecionada">
+            <article className="study-stat study-total"><span className="muted small">Tempo de estudo</span><strong>{fmtMin(totalMinutes)}</strong><span className="muted small">Semana selecionada</span></article>
+            <article className="study-stat"><span className="muted small">Estudo teórico</span><strong>{fmtMin(theoryMinutes)}</strong><span className="muted small">Tarefas registradas</span></article>
+            <article className="study-stat study-practice"><span className="muted small">Tempo de prática</span><strong>{fmtMin(practiceMinutes)}</strong><span className="muted small">Metas concluídas</span></article>
+          </section>
+          <nav className="wk-nav" aria-label="Trocar de semana">
+            <button className="ghost" onClick={() => setOff(off - 1)}>‹ Anterior</button>
+            <button className="ghost" onClick={() => setOff(off + 1)}>Próxima ›</button>
+          </nav>
+        </div>
+        {(cats.length > 0 || logs.length > 0) && <div className="wk-legend" aria-label="Legenda de cores">
+          {cats.map((c) => <span key={c} className={`wk-chip c-${c}`}><i />{TASK_CATS[c] || c}</span>)}
+          {logs.length > 0 && <span className="wk-chip c-pratica"><i />Prática</span>}
+        </div>}
+        <div className="wk-grid" ref={gridRef}>
+          {DIAS.map((n, i) => {
+            const day = addDays(start, i), date = iso(day), dt = list.filter((t) => t.task_date === date), dl = logs.filter((l) => l.log_date === date)
+            const visibleTasks = dt.filter((t) => t.status !== 'nao_realizada')
+            const nDone = visibleTasks.filter((t) => t.status === 'concluida').length, label = `${n}, ${date.split('-').reverse().join('/')}`
+            const theory = minutesOfTasks(visibleTasks), practice = minutesOfLogs(dl), total = theory + practice
+            const mon = day.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
+            return (
+              <section key={i} className={`wd${date === today() ? ' now' : ''}`} aria-label={`${label}: ${fmtMin(total)} de estudo`}>
+                <div className="wd-head"><span className="wd-name">{n.slice(0, 3)}</span>{visibleTasks.length > 0 && <span className="pill" title="Tarefas concluídas">{nDone}/{visibleTasks.length}</span>}</div>
+                <div className="wd-date">{date.slice(8)}<small>{mon}</small></div>
+                <div className={`wd-hours${total === 0 ? ' zero' : ''}`}><strong>{fmtMin(total)}</strong><span>estudadas</span></div>
+                <div className="wd-split" role="img" aria-label={`Teórico ${fmtMin(theory)}, prática ${fmtMin(practice)}`}>
+                  {total > 0 && <><i className="t" style={{ width: `${(theory / total) * 100}%` }} /><i className="p" style={{ width: `${(practice / total) * 100}%` }} /></>}
+                </div>
+                {total > 0 && <div className="wd-legend"><span><i className="t" />{fmtMin(theory)} teoria</span><span><i className="p" />{fmtMin(practice)} prática</span></div>}
+                {visibleTasks.length + dl.length === 0 ? <p className="wd-empty">Sem registros</p> : <ul className="wd-list">
+                  {visibleTasks.map((t) => <Item key={t.id} cls={`c-${t.category}`} done={t.status === 'concluida'} title={t.note_title || t.title}
+                    meta={`${TASK_CATS[t.category] || t.category} · ${t.actual_minutes != null ? fmtMin(t.actual_minutes) : `${fmtMin(t.est_minutes)} prev.`}${t.status !== 'concluida' && t.status !== 'pendente' ? ` · ${STATUS[t.status]}` : ''}`}
                     onOpen={() => setView({ kind: 'Tarefa', date: label, title: t.note_title || t.title, sub: `${t.title} · ${STATUS[t.status]}`, body: t.note_body, meta: metaOf(t), addSource: t.note_title || t.note_body ? { type: 'task', id: t.id, date: t.task_date, title: t.note_title || t.title, body: t.note_body } : null })} />)}
-              </div>
-              <div className="blk goalblk">
-                <h3>Realizações <span className="pill on">{dl.length}</span></h3>
-                {dl.length === 0 ? <p className="empty">Nenhuma realização neste dia.</p> : dl.map((l) =>
-                  <Entry key={l.id} done title={l.note_title || l.study_goals?.title || 'Meta'} sub={`${l.note_title ? `${l.study_goals?.title} · ` : ''}${fmtMin(l.actual_minutes || 0)} de prática`}
+                  {dl.map((l) => <Item key={l.id} cls="c-pratica" done title={l.note_title || l.study_goals?.title || 'Meta'} meta={`Prática · ${fmtMin(l.actual_minutes || 0)}`}
                     onOpen={() => setView({ kind: 'Realização', date: label, title: l.note_title || l.study_goals?.title || 'Meta', sub: l.study_goals?.title, body: l.note_body, addSource: l.note_title || l.note_body ? { type: 'goal_log', id: l.id, date: l.log_date, title: l.note_title || l.study_goals?.title || 'Meta', body: l.note_body } : null })} />)}
-              </div>
-            </section>)
-        })}
+                </ul>}
+              </section>)
+          })}
+        </div>
       </div>
       {view && <Viewer v={view} onClose={() => setView(null)} />}
       {editing && <RoutineEdit r={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} onError={setErr} />}
