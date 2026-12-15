@@ -19,6 +19,10 @@ export default function Revisao() {
   if (!qs) return <p>Carregando…</p>
 
   const noteTitle = (id) => notes.find((n) => n.id === id)?.title
+  // anotação sugerida para gerar: a última escrita ou editada
+  const stamp = (n) => n.updated_at || n.created_at || ''
+  const latest = notes.reduce((m, n) => (!m || stamp(n) > stamp(m) ? n : m), null)
+  const chosen = noteId || latest?.id || ''
   const { due, answered, waiting } = dueToday(qs, extra)
   const current = picked ? picked.q : due[0]
 
@@ -31,7 +35,7 @@ export default function Revisao() {
   }
   const guard = async (fn) => { setErr(''); try { await fn(); await load() } catch (e) { setErr(e.message) } }
   const gerar = () => guard(async () => {
-    const n = notes.find((x) => x.id === noteId); if (!n) throw new Error('Escolha uma anotação.')
+    const n = notes.find((x) => x.id === chosen); if (!n) throw new Error('Escolha uma anotação.')
     setBusy(true)
     try {
       const list = await gerarPerguntas(n.title, n.body || '')
@@ -86,8 +90,9 @@ export default function Revisao() {
       {mode === 'perguntas' && <>
         <section className="card">
           <h2>Gerar com IA</h2>
-          <div className="row wrap">{noteSelect(noteId, setNoteId, 'Escolha uma anotação do Caderno')}
-            <button className="primary" disabled={busy || !noteId} onClick={gerar}>{busy ? 'Gerando…' : 'Gerar 5 perguntas'}</button></div>
+          <div className="row wrap">{noteSelect(chosen, setNoteId, 'Escolha uma anotação do Caderno')}
+            <button className="primary" disabled={busy || !chosen} onClick={gerar}>{busy ? 'Gerando…' : 'Gerar 5 perguntas'}</button></div>
+          {chosen && chosen === latest?.id && <p className="muted small" style={{ marginTop: '.5rem' }}>Sugerida: a última anotação que você escreveu.</p>}
         </section>
         <form className="card" onSubmit={salvar} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
           <h2>Criar pergunta</h2>
