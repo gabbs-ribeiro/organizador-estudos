@@ -236,5 +236,14 @@ button.entry.done{border-left-color:var(--ac)}button.entry:hover{background:#333
 .qx-item input:checked+span{color:var(--mut);text-decoration:line-through}
 .qx-boss{font-weight:500}
 .qx-xp{margin-left:.5rem;font-size:.75rem;font-weight:500;padding:.1rem .6rem;border-radius:99px;background:var(--xp);color:#2b2100;white-space:nowrap;text-decoration:none;display:inline-block}
-@media(max-width:700px){.nav button{padding:.7rem .15rem;font-size:.82rem}}
 @media(prefers-reduced-motion:reduce){.qx-fill{transition:none}.qx-up{animation:none}}
+/* revisão */
+.rv-opts{display:flex;flex-direction:column;gap:.5rem;margin-top:.9rem}
+.rv-opt{text-align:left;font:inherit;color:var(--ink);background:var(--card2);border:2px solid transparent;border-radius:18px;padding:.8rem 1rem;cursor:pointer}
+.rv-opt:hover:not(:disabled){border-color:var(--ac)}
+.rv-opt:disabled{cursor:default;color:var(--ink)}
+.rv-opt.good{border-color:var(--ok);background:rgba(126,224,163,.12)}
+.rv-opt.bad{border-color:var(--err);background:rgba(255,138,128,.12)}
+.rv-q{display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start;padding:.8rem 0;border-top:1px solid var(--line)}
+.rv-q .x{background:none;border:0;color:var(--mut);font-size:1.2rem;line-height:1;cursor:pointer}.rv-q .x:hover{color:var(--err)}
+@media(max-width:700px){.nav{overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;padding:.7rem .9rem;font-size:.9rem}}

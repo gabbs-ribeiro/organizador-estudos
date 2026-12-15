@@ -10,6 +10,8 @@
 
 A aba **Missões** guarda o progresso na tabela `quest_progress`. Para o editar o plano, mexa em `src/lib/quests.js` (não troque os ids das tarefas).
 
+A aba **Revisão** guarda perguntas em `quiz_questions`. Para gerar perguntas com IA a partir do Caderno, configure na Vercel `GEMINI_API_KEY` (chave grátis do Google AI Studio) e, se quiser, `GEMINI_MODEL`; a função está em `api/gerar.js`. Sem a chave, dá para criar perguntas manualmente.
+
 Para uma instalação existente, execute novamente `supabase/schema.sql` no SQL Editor do Supabase para adicionar o campo de tempo de prática às metas.
 
 ## Deploy na Vercel

@@ -89,6 +89,17 @@ create table if not exists notebook_notes (
 create index if not exists idx_nn_subject on notebook_notes(subject_id);
 alter table notebook_notes add column if not exists body_html text; -- texto formatado (negrito, tamanhos, cores); body guarda a versão em texto puro
 
+-- Revisão: perguntas de múltipla escolha com repetição espaçada (errou: 1 dia; acertou: dobra o intervalo).
+create table if not exists quiz_questions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  note_id uuid references notebook_notes(id) on delete cascade,
+  question text not null, options jsonb not null, correct int not null,
+  interval_days int not null default 1, next_review date not null default current_date, last_answered date,
+  hits int not null default 0, misses int not null default 0,
+  created_at timestamptz not null default now());
+create index if not exists idx_quiz_user_due on quiz_questions(user_id, next_review);
+
 -- Missões: progresso do plano de carreira (uma linha por tarefa concluída).
 create table if not exists quest_progress (
   id uuid primary key default gen_random_uuid(),
@@ -101,7 +112,7 @@ create index if not exists idx_ex_user_status on exercise_notes(user_id, status)
 create index if not exists idx_att_exercise on exercise_attempts(exercise_id);
 
 do $$ declare t text; begin
-  foreach t in array array['study_routines','study_tasks','exercise_notes','exercise_attempts','study_goals','goal_logs','subjects','notebook_notes','quest_progress'] loop
+  foreach t in array array['study_routines','study_tasks','exercise_notes','exercise_attempts','study_goals','goal_logs','subjects','notebook_notes','quest_progress','quiz_questions'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists own_rows on %I', t);
     execute format('create policy own_rows on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t);

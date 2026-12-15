@@ -65,3 +65,22 @@ export const quests = {
     ? supabase.from('quest_progress').upsert({ task_key }, { onConflict: 'user_id,task_key', ignoreDuplicates: true })
     : supabase.from('quest_progress').delete().eq('task_key', task_key)).then(ok),
 }
+export const quiz = {
+  list: () => supabase.from('quiz_questions').select('*').order('created_at', { ascending: false }).then(ok),
+  add: (rows) => supabase.from('quiz_questions').insert(rows).select().then(ok),
+  update: (id, patch) => supabase.from('quiz_questions').update(patch).eq('id', id).select().single().then(ok),
+  remove: (id) => supabase.from('quiz_questions').delete().eq('id', id).then(ok),
+}
+// Gera perguntas com IA pela função /api/gerar (a chave da IA fica só no servidor).
+export async function gerarPerguntas(title, text) {
+  const { data } = await supabase.auth.getSession()
+  const r = await fetch('/api/gerar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` },
+    body: JSON.stringify({ title, text }),
+  })
+  if (r.status === 404) throw new Error('A geração por IA só funciona no site publicado (Vercel), com a chave configurada.')
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(j.error || 'Não foi possível gerar as perguntas.')
+  return j.questions
+}

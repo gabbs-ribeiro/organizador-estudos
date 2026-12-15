@@ -5,9 +5,10 @@ import Dashboard from './pages/Dashboard'
 import Week from './pages/Week'
 import Notebook from './pages/Notebook'
 import Exercicios from './pages/Exercicios'
+import Revisao from './pages/Revisao'
 import Missoes from './pages/Missoes'
 
-const TABS = [['hoje', 'Hoje', Dashboard], ['semana', 'Semana', Week], ['caderno', 'Caderno', Notebook], ['exercicios', 'Exercícios', Exercicios], ['missoes', 'Missões', Missoes]]
+const TABS = [['hoje', 'Hoje', Dashboard], ['semana', 'Semana', Week], ['caderno', 'Caderno', Notebook], ['exercicios', 'Exercícios', Exercicios], ['revisao', 'Revisão', Revisao], ['missoes', 'Missões', Missoes]]
 
 export default function App() {
   const [session, setSession] = useState(undefined)
