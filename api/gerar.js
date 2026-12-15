@@ -5,8 +5,8 @@ const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest'
 const schema = {
   type: 'OBJECT',
   properties: { questions: { type: 'ARRAY', items: { type: 'OBJECT',
-    properties: { question: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, correct: { type: 'INTEGER' } },
-    required: ['question', 'options', 'correct'] } } },
+    properties: { question: { type: 'STRING' }, options: { type: 'ARRAY', items: { type: 'STRING' } }, correct: { type: 'INTEGER' }, explanation: { type: 'STRING' } },
+    required: ['question', 'options', 'correct', 'explanation'] } } },
   required: ['questions'],
 }
 
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
   if (body.length < 40) return res.status(400).json({ error: 'A anotação está curta demais para gerar perguntas.' })
 
   const prompt = `Crie 5 perguntas de múltipla escolha, em português do Brasil, para eu revisar a anotação o conteudo estudado dentro da anotaçao abaixo.
-Regras: use somente informações sobre o assunto da anotação; 4 alternativas por pergunta, só uma correta; alternativas erradas plausíveis; sem "todas as anteriores"; "correct" é o índice (0 a 3) da alternativa certa.
+Regras: use somente informações sobre o assunto da anotação; 4 alternativas por pergunta, só uma correta; alternativas erradas plausíveis; sem "todas as anteriores"; "correct" é o índice (0 a 3) da alternativa certa; "explanation" é uma explicação curta (1 a 2 frases) de por que a alternativa correta está certa.
 
 Título: ${title}
 Anotação:
@@ -45,7 +45,7 @@ ${body}`
     const questions = raw
       .filter((q) => q.question && Array.isArray(q.options) && q.options.length >= 3 && Number.isInteger(q.correct) && q.correct >= 0 && q.correct < q.options.length)
       .slice(0, 5)
-      .map((q) => { const right = q.options[q.correct], options = shuffle(q.options.map(String)); return { question: String(q.question), options, correct: options.indexOf(String(right)) } })
+      .map((q) => { const right = q.options[q.correct], options = shuffle(q.options.map(String)); return { question: String(q.question), options, correct: options.indexOf(String(right)), explanation: String(q.explanation || '').trim() } })
     if (!questions.length) return res.status(502).json({ error: 'A IA devolveu um formato inesperado. Tente de novo.' })
     return res.status(200).json({ questions })
   } catch (e) {

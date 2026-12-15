@@ -99,6 +99,7 @@ create table if not exists quiz_questions (
   hits int not null default 0, misses int not null default 0,
   created_at timestamptz not null default now());
 create index if not exists idx_quiz_user_due on quiz_questions(user_id, next_review);
+alter table quiz_questions add column if not exists explanation text; -- explicação mostrada depois de responder
 
 -- Missões: progresso do plano de carreira (uma linha por tarefa concluída).
 create table if not exists quest_progress (

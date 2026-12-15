@@ -4,7 +4,7 @@ import { DAILY, dueToday, nextState } from '../lib/quiz'
 import { today } from '../lib/util'
 
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
-const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0 }
+const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0, explanation: '' }
 
 export default function Revisao() {
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
@@ -35,7 +35,7 @@ export default function Revisao() {
     setBusy(true)
     try {
       const list = await gerarPerguntas(n.title, n.body || '')
-      await quiz.add(list.map((q) => ({ note_id: n.id, question: q.question, options: q.options, correct: q.correct })))
+      await quiz.add(list.map((q) => ({ note_id: n.id, question: q.question, options: q.options, correct: q.correct, explanation: q.explanation || null })))
     } finally { setBusy(false) }
   })
   const salvar = (e) => {
@@ -43,7 +43,7 @@ export default function Revisao() {
     const opts = form.options.map((o) => o.trim()), filled = opts.filter(Boolean)
     if (!form.question.trim() || filled.length < 2 || !opts[form.correct]) return setErr('Preencha a pergunta, ao menos 2 alternativas e marque a correta.')
     const options = filled, correct = filled.indexOf(opts[form.correct])
-    guard(async () => { await quiz.add([{ note_id: form.note_id || null, question: form.question.trim(), options, correct }]); setForm({ ...EMPTY, note_id: form.note_id }) })
+    guard(async () => { await quiz.add([{ note_id: form.note_id || null, question: form.question.trim(), options, correct, explanation: form.explanation.trim() || null }]); setForm({ ...EMPTY, note_id: form.note_id }) })
   }
   const setOpt = (i, v) => setForm((f) => ({ ...f, options: f.options.map((o, k) => (k === i ? v : o)) }))
 
@@ -70,9 +70,10 @@ export default function Revisao() {
               return <button key={i} className={`rv-opt${cls}`} disabled={!!picked} onClick={() => answer(i)}>{o}</button>
             })}
           </div>
-          {picked && <div className="row between wrap" style={{ marginTop: '.8rem' }}>
-            <span className={picked.ok ? 'ok' : 'err'} role="status">{picked.ok ? `Acertou. Volta em ${picked.days} dias.` : 'Errou. Volta amanhã.'}</span>
-            <button className="primary" onClick={() => setPicked(null)}>Próxima</button></div>}
+          {picked && <>
+            <p className={picked.ok ? 'ok' : 'err'} role="status" style={{ marginTop: '.9rem' }}>{picked.ok ? `Acertou. Volta em ${picked.days} dias.` : 'Errou. Volta amanhã.'}</p>
+            {current.explanation && <div className="rv-exp"><b>Explicação</b><p>{current.explanation}</p></div>}
+            <div className="row" style={{ justifyContent: 'flex-end', marginTop: '.8rem' }}><button className="primary" autoFocus onClick={() => setPicked(null)}>Próxima</button></div></>}
         </section>
       ) : (
         <section className="card">
@@ -97,6 +98,7 @@ export default function Revisao() {
               <input type="radio" name="correta" checked={form.correct === i} onChange={() => setForm({ ...form, correct: i })} aria-label={`Alternativa ${i + 1} é a correta`} style={{ flex: 'none' }} />
               <input style={{ flex: 1 }} value={o} onChange={(e) => setOpt(i, e.target.value)} placeholder={`Alternativa ${i + 1}`} aria-label={`Alternativa ${i + 1}`} /></div>))}
           <p className="muted small">Marque o círculo da alternativa correta.</p>
+          <textarea rows={2} value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} placeholder="Explicação (opcional): aparece depois de responder" aria-label="Explicação" />
           <button className="primary" style={{ alignSelf: 'flex-start' }}>Salvar pergunta</button>
         </form>
         <h2 style={{ marginTop: '1.4rem' }}>Suas perguntas ({qs.length})</h2>

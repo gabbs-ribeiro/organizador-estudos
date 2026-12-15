@@ -247,3 +247,4 @@ button.entry.done{border-left-color:var(--ac)}button.entry:hover{background:#333
 .rv-q{display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start;padding:.8rem 0;border-top:1px solid var(--line)}
 .rv-q .x{background:none;border:0;color:var(--mut);font-size:1.2rem;line-height:1;cursor:pointer}.rv-q .x:hover{color:var(--err)}
 @media(max-width:700px){.nav{overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;padding:.7rem .9rem;font-size:.9rem}}
+.rv-exp{margin-top:.6rem;padding:.8rem 1rem;background:var(--card2);border-left:4px solid var(--ac);border-radius:14px}.rv-exp p{margin:.3rem 0 0}
