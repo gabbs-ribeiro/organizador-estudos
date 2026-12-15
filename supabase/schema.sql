@@ -22,26 +22,6 @@ create table if not exists study_tasks (
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   unique (user_id, routine_id, task_date)); -- impede duplicatas ao gerar a semana
 
-create table if not exists exercise_notes (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  title text not null,
-  platform text not null default 'leetcode' check (platform in ('leetcode','beecrowd','faculdade','projeto','outro')),
-  category text not null default 'java' check (category in ('java','logica','algoritmos','estruturas','sql','spring','git','ingles','faculdade')),
-  difficulty text not null default 'facil' check (difficulty in ('facil','medio','dificil')),
-  statement text, first_attempt text, code text, notes text, errors text, learned text, next_steps text,
-  first_attempt_date date not null default current_date, solved_date date,
-  status text not null default 'tentando' check (status in ('tentando','com_ajuda','sozinho','revisar')),
-  created_at timestamptz not null default now(), updated_at timestamptz not null default now());
-
-create table if not exists exercise_attempts (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  exercise_id uuid not null references exercise_notes(id) on delete cascade,
-  attempt_date date not null default current_date,
-  content text, errors text, help_type text, result text, clearer text,
-  created_at timestamptz not null default now());
-
 alter table study_routines add column if not exists start_time time;
 alter table study_tasks add column if not exists start_time time;
 
@@ -109,16 +89,14 @@ create table if not exists quest_progress (
   unique (user_id, task_key));
 
 create index if not exists idx_tasks_user_date on study_tasks(user_id, task_date);
-create index if not exists idx_ex_user_status on exercise_notes(user_id, status);
-create index if not exists idx_att_exercise on exercise_attempts(exercise_id);
 
 do $$ declare t text; begin
-  foreach t in array array['study_routines','study_tasks','exercise_notes','exercise_attempts','study_goals','goal_logs','subjects','notebook_notes','quest_progress','quiz_questions'] loop
+  foreach t in array array['study_routines','study_tasks','study_goals','goal_logs','subjects','notebook_notes','quest_progress','quiz_questions'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists own_rows on %I', t);
     execute format('create policy own_rows on %I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
   end loop;
-  foreach t in array array['study_routines','study_tasks','exercise_notes','notebook_notes'] loop
+  foreach t in array array['study_routines','study_tasks','notebook_notes'] loop
     execute format('drop trigger if exists trg_upd on %I', t);
     execute format('create trigger trg_upd before update on %I for each row execute function set_updated_at()', t);
   end loop;

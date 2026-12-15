@@ -59,7 +59,7 @@ export default function Dashboard({ goto }) {
         <p className="muted small">Adiadas e de dias anteriores. Inicie, remarque ou marque como não realizada (sai da lista).</p>
         <ul className="list">{late.map((t) => <TaskItem key={t.id} t={t} onChange={load} onError={setErr} />)}</ul>
       </section>}
-      <div className="row"><button className="ghost" onClick={() => goto('semana')}>Ver mural da semana</button><button className="primary" onClick={() => goto('exercicios')}>Registrar exercício</button></div>
+      <div className="row"><button className="ghost" onClick={() => goto('semana')}>Ver mural da semana</button><button className="primary" onClick={() => goto('revisao')}>Fazer revisão</button></div>
     </>
   )
 }

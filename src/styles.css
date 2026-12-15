@@ -48,7 +48,6 @@ button{font:inherit;cursor:pointer}
 .link{background:none;border:0;color:var(--ac);text-decoration:underline}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .muted{color:var(--mut)}.small{font-size:.85rem;margin:.1rem 0}.err{color:var(--err)}.ok{color:var(--ok)}.empty{color:var(--mut);padding:.6rem 0}
-.detail{border-top:1px solid var(--line);padding-top:.8rem}.attempt{padding:.8rem 1rem;background:var(--card2);border-radius:18px;margin:.5rem 0}.filters input{flex:1 1 180px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:1rem;z-index:50}
 .dialog{background:var(--card);border-radius:28px;padding:1.4rem;width:100%;max-width:380px;display:flex;flex-direction:column;gap:.8rem;font-size:1rem}
 .dialog h3{margin:0;font-size:1.3rem;font-weight:400}.dialog p{margin:0}.dialog label{display:flex;flex-direction:column;gap:.3rem;color:var(--mut);font-size:.9rem}
@@ -246,5 +245,5 @@ button.entry.done{border-left-color:var(--ac)}button.entry:hover{background:#333
 .rv-opt.bad{border-color:var(--err);background:rgba(255,138,128,.12)}
 .rv-q{display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start;padding:.8rem 0;border-top:1px solid var(--line)}
 .rv-q .x{background:none;border:0;color:var(--mut);font-size:1.2rem;line-height:1;cursor:pointer}.rv-q .x:hover{color:var(--err)}
-@media(max-width:700px){.nav{overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:0 0 auto;padding:.7rem .9rem;font-size:.9rem}}
+@media(max-width:700px){.nav{overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav button{flex:1 1 auto;padding:.7rem .55rem;font-size:.88rem}}
 .rv-exp{margin-top:.6rem;padding:.8rem 1rem;background:var(--card2);border-left:4px solid var(--ac);border-radius:14px}.rv-exp p{margin:.3rem 0 0}

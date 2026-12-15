@@ -24,16 +24,6 @@ export const routines = {
   // propaga a edição para tarefas já geradas que ainda estão pendentes (de hoje em diante)
   applyToTasks: (id, p, from) => supabase.from('study_tasks').update(p).eq('routine_id', id).eq('status', 'pendente').gte('task_date', from).then(ok),
 }
-export const exercises = {
-  list: () => supabase.from('exercise_notes').select('*').order('created_at', { ascending: false }).then(ok),
-  save: (e) => (e.id ? supabase.from('exercise_notes').update(e).eq('id', e.id) : supabase.from('exercise_notes').insert(e)).then(ok),
-  remove: (id) => supabase.from('exercise_notes').delete().eq('id', id).then(ok),
-}
-export const attempts = {
-  list: (exId) => supabase.from('exercise_attempts').select('*').eq('exercise_id', exId).order('attempt_date', { ascending: false }).then(ok),
-  add: (a) => supabase.from('exercise_attempts').insert(a).then(ok),
-  remove: (id) => supabase.from('exercise_attempts').delete().eq('id', id).then(ok),
-}
 export const goals = {
   async list() { await supabase.rpc('seed_default_goals').then(ok); return supabase.from('study_goals').select('*').eq('active', true).order('position').order('created_at').then(ok) },
   async add(title) {
