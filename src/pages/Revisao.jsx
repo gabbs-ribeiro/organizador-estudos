@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notebook, quiz, gerarPerguntas } from '../services/api'
-import { DAILY, dueToday, nextState } from '../lib/quiz'
+import { dailySession, nextState } from '../lib/quiz'
 import { today } from '../lib/util'
 
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
@@ -8,7 +8,7 @@ const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0
 
 export default function Revisao() {
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
-  const [mode, setMode] = useState('estudar'), [extra, setExtra] = useState(0), [picked, setPicked] = useState(null)
+  const [mode, setMode] = useState('estudar'), [picked, setPicked] = useState(null)
   const [noteId, setNoteId] = useState(''), [busy, setBusy] = useState(false), [form, setForm] = useState(EMPTY)
 
   const load = useCallback(async () => {
@@ -23,12 +23,12 @@ export default function Revisao() {
   const stamp = (n) => n.updated_at || n.created_at || ''
   const latest = notes.reduce((m, n) => (!m || stamp(n) > stamp(m) ? n : m), null)
   const chosen = noteId || latest?.id || ''
-  const { due, answered, waiting } = dueToday(qs, extra)
-  const current = picked ? picked.q : due[0]
+  const { session, answered, total } = dailySession(qs, notes)
+  const current = picked ? picked.q : session[0]
 
   const answer = async (i) => {
     if (picked) return
-    const q = due[0], ok = i === q.correct, patch = nextState(q, ok)
+    const q = session[0], ok = i === q.correct, patch = nextState(q, ok)
     setPicked({ q, i, ok, days: patch.interval_days })
     try { const saved = await quiz.update(q.id, patch); setQs((l) => l.map((x) => (x.id === q.id ? saved : x))) }
     catch (e) { setErr(e.message) }
@@ -66,7 +66,7 @@ export default function Revisao() {
 
       {mode === 'estudar' && (current ? (
         <section className="card">
-          <p className="muted small">{Math.min(answered + (picked ? 0 : 1), DAILY + extra)} de {DAILY + extra} hoje{noteTitle(current.note_id) ? ` · ${noteTitle(current.note_id)}` : ''}</p>
+          <p className="muted small">{picked ? answered : answered + 1} de {total} hoje{noteTitle(current.note_id) ? ` · ${noteTitle(current.note_id)}` : ''}</p>
           <h2>{current.question}</h2>
           <div className="rv-opts">
             {current.options.map((o, i) => {
@@ -82,8 +82,7 @@ export default function Revisao() {
       ) : (
         <section className="card">
           {qs.length === 0 ? <p className="empty">Você ainda não tem perguntas. Abra “Perguntas” para criar ou gerar com IA a partir do Caderno.</p>
-            : answered > 0 ? <><h2>Meta do dia cumprida</h2><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje.{waiting > 0 ? ` Ainda há ${waiting} vencendo hoje.` : ' Nada mais vencido por hoje.'}</p>
-              {waiting > 0 && <button className="primary" onClick={() => setExtra(extra + DAILY)}>Mais {DAILY}</button>}</>
+            : answered > 0 ? <><h2>Meta do dia cumprida</h2><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. Amanhã tem mais: o que você errar volta no dia previsto.</p></>
             : <p className="empty">Nenhuma pergunta vence hoje. Volte amanhã.</p>}
         </section>))}
 

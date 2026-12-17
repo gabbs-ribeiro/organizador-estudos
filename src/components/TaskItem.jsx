@@ -91,7 +91,7 @@ export default function TaskItem({ t, onChange, onError, big }) {
               {t.status !== 'adiada' && <option value="adiada">Adiar (vai para Pendentes)</option>}<option value="nao_realizada">Não realizada (remove da lista)</option>
               {t.status !== 'pendente' && <option value="pendente">Voltar para pendente</option>}</>}
           </select>
-          {(running || paused || done) && <button className="ghost" onClick={() => open('note')}>Anotações</button>}
+          <button className="ghost" onClick={() => open('note')}>Anotações</button>
           <input type="date" aria-label="Remarcar para outro dia" title="Remarcar para outro dia" value={t.task_date} onChange={(e) => move(e.target.value)} />
         </div>
       </div>
