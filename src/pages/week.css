@@ -1,0 +1,198 @@
+/* One week overview and one selected-day agenda. All layouts are scoped to this page. */
+.week-board {min-width:0;display:flex;flex-direction:column;gap:1rem;padding-bottom:1rem}
+.week-board h1,.week-board h2,.week-board h3,.week-board p {margin:0}
+.week-board button:disabled {opacity:.48;cursor:default}
+.week-board .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.week-board-header {display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1.45rem 0 .45rem}
+.week-board-header h1 {font-size:clamp(1.85rem,3vw,2.6rem);line-height:1.15;letter-spacing:-.055em}
+.week-board-header p {font-size:.86rem;margin:.35rem 0 0}
+.week-header-actions {display:flex;gap:.45rem;align-items:center;flex:none}
+.week-header-actions input {font-size:.83rem;padding:.62rem .65rem;width:148px}
+.week-calendar,.week-agenda,.week-side-card,.week-manage,.week-board-stat,.week-loading {border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.week-calendar {padding:1.1rem}
+.week-calendar-head {display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.95rem}
+.week-calendar-head h2 {font-size:1.13rem;font-weight:650;line-height:1.2}
+.week-calendar-head span {font-size:.82rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.week-nav {display:flex;gap:.4rem}
+.week-board .week-icon-button {min-width:36px;min-height:36px;padding:0;display:grid;place-items:center}
+.week-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.55rem}
+.week-day {min-width:0;position:relative;text-align:left;display:flex;flex-direction:column;align-items:stretch;gap:.32rem;padding:.75rem;border:1px solid #2e2e2e;border-radius:13px;background:#151515;color:var(--ink);transition:background 160ms ease,border-color 160ms ease,box-shadow 160ms ease}
+.week-day:hover:not(:disabled) {background:#1e1e1e;border-color:#4b4b4b}
+.week-day.selected {border-color:#709fe3;background:radial-gradient(ellipse at top left,#23324a,#151d29 75%);box-shadow:inset 0 0 0 1px #709fe355}
+.week-day.selected:hover:not(:disabled) {background:#20304a;border-color:#a2c5ff}
+.week-day.today:not(.selected) {border-color:#435673}
+.week-day-top {display:flex;align-items:center;justify-content:space-between;font-size:.76rem;color:var(--mut);font-weight:550}
+.week-day-top i,.week-calendar-key i {width:7px;height:7px;border-radius:50%;background:#8eb9ff;flex:none}
+.week-day.today .week-day-top,.week-day.selected .week-day-top {color:#a5c8ff}
+.week-day-number {font-size:1.85rem;line-height:1.2;font-weight:620;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.week-day.selected .week-day-number {color:#d0e2ff}
+.week-day-hours {font-size:.84rem;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:#d9d9d9}
+.week-day-hours small {font-size:.66rem;font-weight:400;color:var(--mut)}
+.week-day.future .week-day-hours {color:#b8a7e7}
+.week-day-count {font-size:.73rem;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.week-day-count small {font-size:.68rem}
+.week-day-track,.week-board-meter,.week-split {height:5px;border-radius:99px;background:#292929;overflow:hidden;display:flex}
+.week-day-track {height:3px;margin-top:.15rem}
+.week-day-track i,.week-board-meter i {height:100%;background:#70ce9c;border-radius:99px;transition:width 200ms ease}
+.week-day.selected .week-day-track {background:#35455b}
+.week-calendar-foot {display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.75rem}
+.week-calendar-key {display:flex;align-items:center;gap:.35rem;color:var(--mut);font-size:.73rem;white-space:nowrap}
+.week-calendar-key i.green {background:#70ce9c}
+.week-key-spacer {width:.45rem}
+.week-shortcuts {display:flex;gap:.3rem;flex-wrap:wrap;justify-content:flex-end}
+.week-shortcuts button {font-size:.75rem;color:#b6b6b6;background:none;border:1px solid transparent;border-radius:8px;padding:.32rem .55rem;white-space:nowrap}
+.week-shortcuts button:hover:not(:disabled),.week-shortcuts button[aria-pressed=true] {color:#b4d1ff;background:#1a2433;border-color:#354761}
+.week-stats {display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:.7rem}
+.week-board-stat {display:flex;flex-direction:column;gap:.45rem;padding:.95rem 1.05rem;min-width:0;--tone:#8eb9ff}
+.week-board-stat.blue {--tone:#8eb9ff;background:radial-gradient(ellipse at top right,#192332,#111 75%);border-color:#30425c}
+.week-board-stat.violet {--tone:#b5a0ef;background:radial-gradient(ellipse at top right,#231e2e,#111 80%);border-color:#3d334a}
+.week-board-stat.green {--tone:#92dbb2;background:radial-gradient(ellipse at top right,#16271e,#111 75%);border-color:#2b4538}
+.week-stat-heading {display:flex;gap:.55rem;align-items:center;color:#d5d5d5;font-size:.83rem;line-height:1.2}
+.week-stat-icon {flex:none;display:grid;place-items:center;width:31px;height:31px;border:1px solid color-mix(in srgb,var(--tone) 24%,#252525);border-radius:9px;background:color-mix(in srgb,var(--tone) 9%,#151515);color:var(--tone)}
+.week-board-stat>strong {font-size:clamp(1.7rem,3vw,2.1rem);font-weight:650;letter-spacing:-.045em;line-height:1.15;color:var(--tone);font-variant-numeric:tabular-nums}
+.week-board-stat>strong span,.week-daily-progress strong span {color:var(--mut);font-size:.65em;font-weight:500;letter-spacing:-.025em}
+.week-board-stat>small,.week-split-label {font-size:.73rem;color:var(--mut)}
+.week-split {margin-top:.15rem}
+.week-split i:first-child,.week-split-label span:first-child i {background:#8eb9ff}
+.week-split i:nth-child(2),.week-split-label span:nth-child(2) i {background:#70ce9c}
+.week-split-label {display:flex;gap:.4rem .7rem;flex-wrap:wrap}
+.week-split-label span {display:inline-flex;align-items:center;gap:.3rem}
+.week-split-label i,.week-daily-details dt i {width:7px;height:7px;flex:none;border-radius:50%}
+.week-day-workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,.39fr);gap:.8rem;align-items:start;animation:week-day-in 175ms ease-out}
+.week-agenda {min-width:0;padding:1rem 1.1rem}
+.week-agenda-head {display:flex;justify-content:space-between;align-items:center;gap:.65rem;margin-bottom:1rem}
+.week-section-label {font-size:.73rem;color:var(--mut);margin-bottom:.15rem!important}
+.week-agenda-head h2 {font-size:clamp(1.15rem,2.1vw,1.5rem);font-weight:650;line-height:1.2;letter-spacing:-.035em}
+.week-add,.week-empty button {display:inline-flex;justify-content:center;align-items:center;gap:.3rem;white-space:nowrap}
+.week-plan-form {margin:0 0 .85rem;background:#121212!important}
+.week-task-group {margin:1rem 0}
+.week-task-group:last-child {margin-bottom:0}
+.week-task-group h3 {display:flex;align-items:center;gap:.45rem;color:#b4b4b4;font-size:.81rem;font-weight:600;margin-bottom:.4rem;letter-spacing:0}
+.week-task-group h3 span {font-size:.69rem;color:var(--mut);padding:.05rem .35rem;border:1px solid #353535;border-radius:7px;background:#1c1c1c}
+.week-task-group ul {list-style:none;padding:0;margin:0}
+.week-task-row {display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:.8rem;padding:.8rem 0;border-top:1px solid #2b2b2b}
+.week-task-row:last-child {padding-bottom:.65rem}
+.week-task-time {align-self:start;display:flex;flex-direction:column;gap:.16rem;padding-right:.45rem;border-right:1px solid #2b2b2b;font-variant-numeric:tabular-nums}
+.week-task-time strong {font-size:.86rem;font-weight:550;color:#d3d3d3}
+.week-task-time small {font-size:.77rem;color:var(--mut)}
+.week-task-content {min-width:0}
+.week-task-title {display:flex;align-items:baseline;gap:.45rem}
+.week-category-dot {width:8px;height:8px;flex:none;border-radius:50%;background:var(--c,var(--mut));align-self:center}
+.week-title-link {padding:0;border:0;background:none;color:var(--ink);font-size:.92rem;font-weight:600;line-height:1.35;text-align:left;overflow-wrap:anywhere}
+.week-title-link:hover {color:#adcbff;text-decoration:underline;text-underline-offset:3px}
+.week-task-meta {display:flex;align-items:center;gap:.3rem .45rem;flex-wrap:wrap;font-size:.73rem;color:var(--mut);margin-top:.25rem}
+.week-status {font-size:.68rem;line-height:1.4;padding:.08rem .4rem;border-radius:6px;border:1px solid #393939;background:#1e1e1e;color:#bcbcbc;white-space:nowrap}
+.week-status.concluida {color:#91dcb2;background:#17281e;border-color:#2d4837}
+.week-status.em_andamento {color:#a4cbff;background:#1a293e;border-color:#324d70}
+.week-status.pausada {color:#ecc382;background:#2b2116;border-color:#534129}
+.week-status.adiada {color:#c8b2ec;background:#25202e;border-color:#463956}
+.week-task-content p {margin:.35rem 0 0;color:var(--mut);font-size:.78rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.week-note-link {display:inline-flex;align-items:center;gap:.3rem;border:0;background:none;color:#94baff;font-size:.75rem;text-align:left;padding:.3rem 0 0;overflow-wrap:anywhere}
+.week-note-link svg {flex:none}
+.week-task-actions {display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;justify-content:flex-end}
+.week-task-actions .ghost,.week-log-row .ghost {font-size:.73rem;padding:.4rem .6rem}
+.week-delete {background:none;border:1px solid transparent;border-radius:8px;color:#a6a6a6;font-size:.73rem;padding:.4rem .45rem}
+.week-delete:hover:not(:disabled) {color:#f5a3a3;border-color:#5b3838;background:#2a1919}
+.week-log-row {display:flex;gap:.6rem;align-items:center;padding:.7rem 0;border-top:1px solid #2b2b2b;font-size:.76rem;color:var(--mut)}
+.week-log-row .week-title-link {flex:1}
+.week-log-icon {color:#92dbb2;flex:none;display:flex}
+.week-empty {display:flex;flex-direction:column;align-items:center;text-align:center;gap:.55rem;padding:2rem .5rem 2.15rem}
+.week-empty-icon {display:grid;place-items:center;color:#91b8f5;width:52px;height:52px;border-radius:15px;border:1px solid #384b66;background:#182333}
+.week-empty h3 {font-size:1rem;font-weight:600}
+.week-empty p {font-size:.83rem;color:var(--mut);max-width:270px}
+.week-empty button {margin-top:.35rem;font-size:.79rem}
+.week-side {display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.week-side-card {padding:1rem}
+.week-side-card h3 {font-size:1rem;font-weight:600;line-height:1.3}
+.week-daily-progress {display:flex;align-items:baseline;gap:.35rem;flex-wrap:wrap;margin:.65rem 0 .55rem}
+.week-daily-progress>strong {font-size:1.75rem;line-height:1;font-weight:650;color:#92dbb2;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.week-daily-progress>span {color:var(--mut);font-size:.73rem}
+.week-daily-details {margin:.85rem 0 0;display:grid;gap:.62rem}
+.week-daily-details>div {display:flex;justify-content:space-between;gap:.35rem;align-items:center}
+.week-daily-details dt {display:flex;align-items:center;gap:.3rem;color:var(--mut);font-size:.75rem}
+.week-daily-details dd {margin:0;font-weight:550;font-size:.81rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.week-daily-details .blue {background:#8eb9ff}.week-daily-details .green {background:#70ce9c}.week-daily-details .violet {background:#b5a0ef}
+.week-routine-title {display:flex;align-items:center;gap:.5rem}
+.week-routine-title svg {color:#aeaeae}
+.week-routine p {font-size:.8rem;color:var(--mut);margin:.5rem 0 .75rem}
+.week-routine .ghost {width:100%;font-size:.79rem}
+.week-routine small {display:block;font-size:.7rem;color:var(--mut);text-align:center;margin-top:.4rem}
+.week-manage {padding:.85rem 1rem}
+.week-manage summary {display:flex;gap:.55rem;align-items:center;cursor:pointer;font-size:.88rem;color:#d3d3d3;font-weight:550;list-style:none}
+.week-manage summary::-webkit-details-marker {display:none}
+.week-manage summary::before {content:'›';font-size:1.2rem;line-height:1;color:var(--mut);transition:transform 150ms ease}
+.week-manage[open] summary::before {transform:rotate(90deg)}
+.week-manage summary svg {color:var(--mut)}
+.week-manage-count {margin-left:auto;font-size:.73rem;font-weight:400;color:var(--mut)}
+.week-manage-body {padding-top:1rem}
+.week-routine-row {display:flex;justify-content:space-between;align-items:center;gap:.7rem;border-top:1px solid #2b2b2b;padding:.8rem 0}
+.week-routine-row>div:first-child {min-width:0;overflow-wrap:anywhere}
+.week-routine-row strong {font-size:.88rem}
+.week-board-feedback {display:flex;align-items:center;justify-content:space-between;gap:.7rem;font-size:.82rem;padding:.7rem .9rem;border:1px solid #344d3d;border-radius:12px;background:#17231c;color:#9fe0b7}
+.week-board-feedback.error {color:#f2b0b0;border-color:#56383a;background:#281a1b}
+.week-loading {padding:1.5rem;text-align:center}
+@keyframes week-day-in {from{opacity:.6;transform:translateY(3px)}to{opacity:1;transform:none}}
+@media(max-width:1080px) {
+  .week-day {padding:.6rem .5rem}
+  .week-day-hours small,.week-day-count small {display:none}
+  .week-day-workspace {grid-template-columns:minmax(0,1fr) minmax(200px,.4fr)}
+  .week-task-row {grid-template-columns:52px minmax(0,1fr)}
+  .week-task-actions {grid-column:2}
+}
+@media(max-width:900px) {
+  .week-day-workspace {grid-template-columns:minmax(0,1fr)}
+  .week-side {display:grid;grid-template-columns:1fr 1fr}
+  .week-task-row {grid-template-columns:52px minmax(0,1fr) auto}
+  .week-task-actions {grid-column:auto}
+}
+@media(max-width:700px) {
+  .week-board {gap:.75rem}
+  .week-board-header {margin:.9rem 0 .25rem;align-items:flex-start;flex-direction:column;gap:.7rem}
+  .week-header-actions {width:100%;justify-content:flex-end}
+  .week-header-actions input {width:145px}
+  .week-calendar {padding:.75rem .6rem}
+  .week-calendar-head {margin-bottom:.7rem}
+  .week-days {gap:.25rem}
+  .week-day {padding:.5rem .2rem;gap:.28rem;text-align:center;border-radius:10px}
+  .week-day-top {justify-content:center;gap:.2rem;font-size:.67rem}
+  .week-day-top i {width:5px;height:5px}
+  .week-day-number {font-size:1.45rem}
+  .week-day-hours {font-size:.67rem}
+  .week-day-count {font-size:.65rem}
+  .week-day-track {margin-inline:.1rem}
+  .week-calendar-foot {flex-wrap:wrap;gap:.3rem}
+  .week-shortcuts {margin-left:auto}
+  .week-shortcuts button {font-size:.72rem;padding:.3rem}
+  .week-calendar-key {font-size:.66rem}
+  .week-stats {grid-template-columns:1fr 1fr;gap:.5rem}
+  .week-board-stat {padding:.75rem;gap:.35rem}
+  .week-board-stat.blue {grid-column:1/-1}
+  .week-stat-heading {font-size:.77rem}
+  .week-stat-icon {width:27px;height:27px}
+  .week-stat-icon svg {width:15px;height:15px}
+  .week-board-stat>strong {font-size:1.68rem}
+  .week-agenda {padding:.85rem}
+  .week-agenda-head {align-items:flex-start}
+  .week-agenda-head h2 {font-size:1.15rem}
+  .week-add {font-size:.75rem;padding:.55rem .6rem}
+  .week-task-row {grid-template-columns:47px minmax(0,1fr);gap:.5rem}
+  .week-task-row .week-task-actions {grid-column:2;justify-content:flex-start}
+  .week-task-time strong {font-size:.78rem}
+  .week-task-time small {font-size:.71rem}
+  .week-side {gap:.5rem}
+  .week-side-card {padding:.75rem}
+  .week-daily-details>div {align-items:flex-start}
+  .week-daily-details dt {font-size:.69rem}
+  .week-daily-details dd {font-size:.73rem}
+  .week-routine-row {align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:380px) {
+  .week-day-hours {font-size:.61rem}
+  .week-side {grid-template-columns:1fr}
+  .week-agenda-head {flex-wrap:wrap}
+  .week-plan-form {grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .week-day-workspace {animation:none}
+  .week-day,.week-day-track i,.week-board-meter i,.week-manage summary::before {transition:none}
+}
