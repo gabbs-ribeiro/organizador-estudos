@@ -20,7 +20,7 @@ export default function TaskItem({ t, onChange, onError, big, visible=true, focu
     w: (t.work_seconds || 0) + (running ? secsSince(t.segment_started_at) : 0),
     p: (t.paused_seconds || 0) + (paused ? secsSince(t.segment_started_at) : 0),
   })
-  async function patch(p) { if(writing.current)return false;writing.current=true;setSaving(true);try { await tasks.update(t.id, p); onChange(t.id,p); return true } catch (e) { onError(e.message); return false } finally { writing.current=false;setSaving(false) } }
+  async function patch(p) { if(writing.current)return false;writing.current=true;setSaving(true);try { await tasks.update(t.id, p); onChange(t.id,p,t); return true } catch (e) { onError(e.message); return false } finally { writing.current=false;setSaving(false) } }
   function open(kind) {
     setNt(t.note_title || ''); setNb(t.note_body || ''); setSubj(null); setAsk(kind); setTimeErr('')
     if (kind === 'finish') {

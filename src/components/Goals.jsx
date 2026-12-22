@@ -15,7 +15,7 @@ function Ring({ pct }) {
 }
 
 // Metas: lista "a fazer" / "concluídas" de hoje. "Feito" abre confirmação com título e descrição da anotação.
-export default function Goals({ onError, onSummary, active=true }) {
+export default function Goals({ onError, onSummary, onCelebrate, active=true }) {
   const [list, setList] = useState([]), [logs, setLogs] = useState([]), [ask, setAsk] = useState(null)
   const [subj, setSubj] = useState(null), [nt, setNt] = useState(''), [nb, setNb] = useState(''), [title, setTitle] = useState('')
   const [durationHours, setDurationHours] = useState('0'), [durationMinutes, setDurationMinutes] = useState('0'), [timeErr, setTimeErr] = useState('')
@@ -42,6 +42,7 @@ export default function Goals({ onError, onSummary, active=true }) {
       const log = await goals.done({ goal_id: g.id, log_date: day, actual_minutes: hours * 60 + minutes, note_title: nt.trim() || null, note_body: nb.trim() || null })
       if (subj && (nt.trim() || nb.trim())) await notebook.linked({ subject_id: subj, title: nt.trim() || g.title, body: nb.trim() || null, source_type: 'goal_log', source_id: log.id, source_date: day })
       setAsk(null); setTimeErr('')
+      onCelebrate?.('Meta concluída!',g.title+(hours*60+minutes>0?' · '+fmtMin(hours*60+minutes)+' de prática':''))
       load()
     } catch (e) { onError(e.message) }
   }

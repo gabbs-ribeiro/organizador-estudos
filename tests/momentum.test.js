@@ -1,0 +1,35 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { weeklyMomentum, progressPercent } from '../src/lib/momentum.js'
+
+test('compares only elapsed days of the current and previous week; ignores rest and invalid tasks',()=>{
+  const start=new Date(2026,11,20,12)
+  const tasks=[
+    {task_date:'2026-12-20',actual_minutes:60,category:'java',status:'concluida'},
+    {task_date:'2026-12-22',actual_minutes:45,category:'java',status:'concluida'},
+    {task_date:'2026-12-21',actual_minutes:30,category:'descanso',status:'concluida'},
+    {task_date:'2026-12-21',actual_minutes:40,category:'java',status:'adiada'},
+    {task_date:'2026-12-13',actual_minutes:70,category:'java',status:'concluida'},
+    {task_date:'2026-12-16',actual_minutes:80,category:'java',status:'concluida'},
+    {task_date:'2026-12-23',actual_minutes:90,category:'java',status:'concluida'},
+  ]
+  const logs=[{log_date:'2026-12-21',actual_minutes:20},{log_date:'2026-12-22',actual_minutes:15},{log_date:'2026-12-15',actual_minutes:30}]
+  const result=weeklyMomentum(tasks,logs,start,'2026-12-22',25)
+  assert.equal(result.current,150)
+  assert.equal(result.previous,100)
+  assert.equal(result.difference,50)
+  assert.equal(result.elapsedDays,3)
+  assert.equal(result.daysActive,3)
+  assert.equal(result.days[2].minutes,70)
+})
+test('uses the stored practice log if no current practice summary is loaded',()=>{
+  const result=weeklyMomentum([],[{log_date:'2026-12-22',actual_minutes:30}],new Date(2026,11,20,12),'2026-12-22')
+  assert.equal(result.current,30)
+  assert.equal(result.daysActive,1)
+})
+test('progress is bounded and empty targets do not imply a completed goal',()=>{
+  assert.equal(progressPercent(0,0),0)
+  assert.equal(progressPercent(2,3),67)
+  assert.equal(progressPercent(120,90),100)
+  assert.equal(progressPercent(-1,5),0)
+})

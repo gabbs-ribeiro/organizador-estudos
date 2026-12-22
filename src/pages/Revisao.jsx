@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Meter, MetricIcon } from '../components/Momentum'
 import PageSkeleton from '../components/PageSkeleton'
 import { notebook, quiz, gerarPerguntas, reviewGeneration } from '../services/api'
 import { dueSession, dailySession, reviewPatch } from '../lib/quiz'
@@ -100,10 +101,11 @@ export default function Revisao({active=true}) {
         {activeJobs.length>0&&<p className="small" role="status">{activeJobs.length} anotação(ões) aguardando ou em processamento. Você pode fechar o app.</p>}
       </section>}
 
-      {mode === 'estudar' && <section className="card prod-review-overview"><div><span className="muted small">Respondidas hoje</span><strong>{answered}</strong></div><div><span className="muted small">Revisões previstas</span><strong>{due}</strong></div><div><label className="muted small" htmlFor="review-limit">Limite desta sessão</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div><label className="prod-check prod-review-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label></section>}
+      {mode === 'estudar' && <section className="card prod-review-overview"><div className="tone-green"><span className="muted small">Respondidas hoje</span><strong className="review-count">{answered}</strong></div><div className="tone-amber"><span className="muted small">Revisões previstas</span><strong className="review-count">{due}</strong></div><div><label className="muted small" htmlFor="review-limit">Limite desta sessão</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div><label className="prod-check prod-review-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label></section>}
       {mode === 'estudar' && (current ? (
-        <section className="card">
+        <section className="card review-session tone-amber">
           <p className="muted small">{picked ? answered : answered + 1} de {total} hoje{noteTitle(current.note_id) ? ` · ${noteTitle(current.note_id)}` : ''}</p>
+          <Meter value={answered} target={total} label="Progresso desta sessão de revisão" tone="amber"/>
           {current.next_review > today() && <p className="small muted">Treino antecipado · não adia a revisão prevista</p>}<h2>{current.question}</h2>
           <div className="rv-opts">
             {current.options.map((o, i) => {
@@ -112,14 +114,14 @@ export default function Revisao({active=true}) {
             })}
           </div>
           {picked && <>
-            <p className={picked.ok ? 'ok' : 'err'} role="status" style={{ marginTop: '.9rem' }}>{picked.ok ? (picked.early ? 'Acertou. A revisão prevista foi mantida.' : `Acertou. Volta em ${picked.days} dias.`) : 'Errou. Volta amanhã.'}</p>
+            <div className={'review-feedback '+(picked.ok?'correct':'incorrect')} role="status"><span className="metric-icon"><MetricIcon name={picked.ok?'check':'review'}/></span><div><strong>{picked.ok?'Acertou!':'Mais uma oportunidade de aprender'}</strong><p>{picked.ok?(picked.early?'A revisão prevista foi mantida.':`Esta questão volta em ${picked.days} dias.`):'Esta questão volta amanhã, para reforçar o conceito.'}</p></div></div>
             {current.explanation && <div className="rv-exp"><b>Explicação</b><p>{current.explanation}</p></div>}
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: '.8rem' }}><button className="primary" autoFocus onClick={() => setPicked(null)}>Próxima</button></div></>}
         </section>
       ) : (
-        <section className="card">
+        <section className={'card'+(answered>0&&!due?' review-finished':'')}>
           {qs.length === 0 ? <p className="empty">Você ainda não tem perguntas. Abra “Perguntas” para criar ou gerar com IA a partir do Caderno.</p>
-            : answered > 0 ? <><h2>Sessão concluída</h2><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. {due > 0 ? 'Ainda há questões previstas; aumente o limite se quiser continuar.' : 'Você revisou tudo que estava previsto. As questões voltam na data certa.'}</p></>
+            : answered > 0 ? <><div className="row"><span className="metric-icon tone-green"><MetricIcon name="check"/></span><h2>Sessão concluída</h2></div><Meter value={answered} target={total} label="Sessão concluída" tone="green"/><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. {due > 0 ? 'Ainda há questões previstas; aumente o limite se quiser continuar.' : 'Você revisou tudo que estava previsto. As questões voltam na data certa.'}</p></>
             : <p className="empty">Nenhuma pergunta vence hoje. Volte amanhã.</p>}
         </section>))}
 
