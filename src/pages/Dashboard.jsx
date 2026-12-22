@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasks, quests, goals, quiz } from '../services/api'
 import { today, iso, weekStart, addDays, DIA_FULL, fmtMin, TASK_CATS } from '../lib/util'
 import { roadmapPosition, missionKey, missionTask } from '../lib/quests'
-import { Greeting } from '../components/HeroInfo'
+import { Greeting, InfoChips } from '../components/HeroInfo'
 import TaskItem from '../components/TaskItem'
 import Goals from '../components/Goals'
 import { Achievement, Meter, MetricIcon, useAchievement } from '../components/Momentum'
@@ -69,7 +69,7 @@ export default function Dashboard({ goto, active: visible=true, focus=false, set
   const addMission=async()=>{if(!next||busy)return;setBusy(true);setErr('');try{const rows=await tasks.range(t0,t0);if(!rows.some(t=>valid(t)&&missionKey(t.description)===next.key))await tasks.add(missionTask(next,t0));await load()}catch(e){setErr(e.message)}finally{setBusy(false)}}
   const quickAdd=async e=>{e.preventDefault();const form=new FormData(e.target);const title=form.get('title').trim();if(!title)return;setBusy(true);try{await tasks.add({title,task_date:t0,category:form.get('category'),est_minutes:+form.get('minutes')});setQuick(false);await load()}catch(e){setErr(e.message)}finally{setBusy(false)}}
   return <>
-    <header className="prod-header"><div><p className="prod-kicker">{DIA_FULL[d.getDay()]}, {d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}</p>{focus?<h1>Modo foco</h1>:<Greeting/>}</div><FocusToggle active={focus} onToggle={()=>setFocus(!focus)}/></header>
+    <header className="prod-header dashboard-header"><div className="dashboard-heading"><p className="prod-kicker">{DIA_FULL[d.getDay()]}, {d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}</p>{focus?<h1>Modo foco</h1>:<Greeting/>}</div><div className="dashboard-header-tools"><InfoChips active={visible}/><FocusToggle active={focus} onToggle={()=>setFocus(!focus)}/></div></header>
     {err&&<p className="err" role="alert">{err}</p>}
     {!focus&&<HomeOverview taskMinutes={taskMinutes} practiceMinutes={practiceMinutes} planned={planned}
       position={position} roadReady={roadReady} scheduled={scheduled} busy={busy} onPlan={addMission} onRoadmap={()=>goto('missoes')}
