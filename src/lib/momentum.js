@@ -22,3 +22,11 @@ export function weeklyMomentum(tasks, logs, start, today, todayPractice = null) 
   const previous = elapsed.reduce((sum, _, index) => sum + (recorded.get(iso(addDays(start, index - 7))) || 0), 0)
   return { days, current, previous, difference: current - previous, daysActive: elapsed.filter(day => day.minutes > 0).length, elapsedDays: elapsed.length }
 }
+
+// Display the existing count-up timer against the task's estimate; never stop it at 100%.
+export function focusProgress(elapsedSeconds, plannedMinutes) {
+  const elapsed = Math.max(0, Number(elapsedSeconds) || 0)
+  const target = Math.max(0, Number(plannedMinutes) || 0) * 60
+  const hasTarget = target > 0
+  return { hasTarget, percent: hasTarget ? Math.min(100, elapsed / target * 100) : 0, remaining: Math.max(0, target - elapsed), reached: hasTarget && elapsed >= target }
+}

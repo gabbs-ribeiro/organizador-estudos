@@ -33,3 +33,10 @@ test('progress is bounded and empty targets do not imply a completed goal',()=>{
   assert.equal(progressPercent(120,90),100)
   assert.equal(progressPercent(-1,5),0)
 })
+
+test('focus dial counts up against the estimate, caps visual progress and supports no estimate', async()=>{
+  const {focusProgress}=await import('../src/lib/momentum.js')
+  assert.deepEqual(focusProgress(30,1),{hasTarget:true,percent:50,remaining:30,reached:false})
+  assert.deepEqual(focusProgress(100,1),{hasTarget:true,percent:100,remaining:0,reached:true})
+  assert.deepEqual(focusProgress(30,0),{hasTarget:false,percent:0,remaining:0,reached:false})
+})

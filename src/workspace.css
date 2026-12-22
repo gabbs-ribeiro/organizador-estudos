@@ -307,3 +307,60 @@ input:focus,select:focus,textarea:focus {border-color:#777}
 .sj:hover {background:color-mix(in srgb,var(--c) 3%,var(--card))}
 .sj .sj-count {color:color-mix(in srgb,var(--c) 55%,var(--mut))}
 .prod-review-banner:has(.pill) {border-color:#3a453a}
+
+/* Focus workspace: an eye toggle and a calm, state-aware circular timer. */
+.focus-toggle {position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center;border:1px solid #34445b;border-radius:14px;background:#151c28;color:#9bc1fc;cursor:pointer;box-shadow:0 3px 12px #0003}
+.focus-toggle:hover {background:#1c2d44;border-color:#628bc8;color:#c1daff}
+.focus-toggle.active {background:#20304a;border-color:#5378ac;color:#b9d4ff}
+.focus-toggle-tooltip {position:absolute;z-index:10;top:calc(100% + 8px);right:0;pointer-events:none;white-space:nowrap;opacity:0;transform:translateY(-3px);background:#202020;color:var(--ink);border:1px solid #393939;border-radius:8px;padding:.38rem .6rem;font-size:.72rem;font-weight:500;transition:opacity 150ms ease,transform 150ms ease}
+.focus-toggle:hover .focus-toggle-tooltip,.focus-toggle:focus-visible .focus-toggle-tooltip {opacity:1;transform:none}
+.is-focus .page-panel:not([hidden])>.prod-header {max-width:700px;margin:1.5rem auto .85rem}
+.is-focus .focus-agenda {max-width:700px;margin:1.25rem auto}
+.focus-agenda>.row {padding:0;margin-bottom:.8rem;gap:.6rem}
+.focus-agenda-progress {width:112px;display:flex;flex-direction:column;gap:.4rem;font-size:.75rem;color:var(--mut);text-align:right}
+.focus-agenda-progress .momentum-meter {height:4px}
+.focus-task {--focus-color:#84b1fc;--focus-surface:#111723;--focus-track:#2b374a;--focus-border:#34445e;background:radial-gradient(ellipse at 50% 36%,#161e2d 0%,#12151b 38%,#111 73%);border:1px solid var(--focus-border);border-radius:24px;padding:clamp(1.1rem,3vw,1.9rem);gap:.65rem;box-shadow:0 16px 50px #0005}
+.focus-agenda .focus-task.st-em_andamento {--focus-color:#78d5a5;--focus-surface:#14231c;--focus-track:#2b4437;--focus-border:#3b6550;background:radial-gradient(ellipse at 50% 36%,#152a20 0%,#111b15 42%,#111 75%);border-color:var(--focus-border)}
+.focus-agenda .focus-task.st-pausada {--focus-color:#eac179;--focus-surface:#252117;--focus-track:#463b27;--focus-border:#6c5731;background:radial-gradient(ellipse at 50% 36%,#2a261c 0%,#1a1712 42%,#111 75%);border-color:var(--focus-border)}
+.focus-task .task-info>b {font-size:clamp(1.25rem,3vw,1.65rem);margin:0 0 .28rem}
+.focus-task .task-info .pill {margin:0 .2rem .25rem}
+.focus-task .task-info .muted {line-height:1.5}
+.focus-clock--dial {width:min(100%,430px);margin:.65rem auto .8rem;gap:.95rem;align-items:center}
+.focus-dial {position:relative;isolation:isolate;width:min(100%,290px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;padding:10px;box-shadow:0 0 48px color-mix(in srgb,var(--focus-color) 9%,transparent);background:color-mix(in srgb,var(--focus-color) 5%,#101010)}
+.focus-dial-track {position:absolute;z-index:-1;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--focus-color) 0%,var(--focus-color) var(--focus-progress),var(--focus-track) var(--focus-progress),var(--focus-track) 100%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--focus-color) 13%,transparent)}
+.focus-dial-core {height:100%;width:100%;border-radius:50%;background:radial-gradient(circle at 50% 42%,var(--focus-surface),#111 85%);border:1px solid color-mix(in srgb,var(--focus-color) 10%,#161616);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.75rem;box-shadow:inset 0 0 28px #0003}
+.focus-clock--dial .focus-clock-label {font-size:.77rem;letter-spacing:0;color:var(--focus-color);gap:.35rem;line-height:1.25}
+.focus-clock--dial .focus-clock-label i {background:var(--focus-color);box-shadow:0 0 9px color-mix(in srgb,var(--focus-color) 45%,transparent)}
+.focus-clock--dial .focus-digits {font-size:clamp(2rem,6vw,3.6rem);font-weight:600;letter-spacing:-.05em;color:var(--ink);white-space:nowrap;line-height:1.05}
+.focus-task.st-em_andamento .focus-clock--dial .focus-digits,.focus-task.st-pausada .focus-clock--dial .focus-digits {color:var(--ink)}
+.focus-dial-target {font-size:.76rem;color:var(--mut)}
+.focus-clock-details {width:100%;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.focus-clock-details>div {background:#1119;border:1px solid color-mix(in srgb,var(--focus-color) 17%,#242424);border-radius:12px;padding:.6rem .4rem;display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.focus-clock-details span {font-size:.72rem;color:var(--mut)}
+.focus-clock-details strong {color:var(--ink);font-size:.95rem;font-weight:600;font-variant-numeric:tabular-nums}
+.focus-task .actions {width:min(100%,430px);gap:.65rem}
+.focus-task .actions .cta {background:var(--focus-color);color:#0b1512;border:1px solid var(--focus-color);min-height:44px;border-radius:13px}
+.focus-task .actions .cta:hover:not(:disabled) {background:color-mix(in srgb,var(--focus-color) 80%,#fff);border-color:color-mix(in srgb,var(--focus-color) 80%,#fff)}
+.focus-task .actions .round {background:color-mix(in srgb,var(--focus-color) 12%,#161616);border-color:color-mix(in srgb,var(--focus-color) 34%,var(--line));color:var(--focus-color)}
+.focus-task .actions .sec {flex-wrap:wrap}
+.focus-task .actions .sec>* {flex:1 1 90px}
+.focus-empty {text-align:center;display:flex;flex-direction:column;align-items:center;padding:2.2rem 1rem;gap:.75rem}
+.focus-empty .metric-icon {height:54px;width:54px;border-radius:18px}
+.focus-empty h2,.focus-empty p {margin:0}
+@media(max-width:700px) {
+  .focus-toggle {width:43px;height:43px}
+  .is-focus .page-panel:not([hidden])>.prod-header {margin:1rem 0}
+  .is-focus .focus-agenda {margin:.9rem 0}
+  .focus-agenda-progress {width:86px;font-size:.7rem}
+  .focus-task {padding:1rem .8rem;border-radius:20px;gap:.4rem}
+  .focus-clock--dial {margin:.5rem auto .7rem}
+  .focus-dial {width:min(100%,254px);padding:8px}
+  .focus-clock--dial .focus-digits {font-size:clamp(2rem,9vw,3rem)}
+  .focus-clock-details {gap:.45rem}
+  .focus-clock-details span {font-size:.69rem}
+  .focus-task .actions .sec {gap:.35rem}
+  .focus-task .actions .sec>* {flex:1 1 90px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .focus-toggle-tooltip {transition:none!important}
+}

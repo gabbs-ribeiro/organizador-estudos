@@ -3,6 +3,7 @@ import { STATUS, TASK_CATS, fmtMin, fmtDur, iso } from '../lib/util'
 import { tasks, notebook } from '../services/api'
 import { cleanMission, missionKey } from '../lib/quests'
 import NoteForm from './NoteForm'
+import FocusClock from './FocusClock'
 
 const secsSince = (d) => (d ? Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 1000)) : 0)
 const RESET = { actual_minutes: null, work_seconds: 0, paused_seconds: 0, segment_started_at: null }
@@ -73,22 +74,20 @@ export default function TaskItem({ t, onChange, onError, big, visible=true, focu
   const late = t.status === 'pendente' && started
   const { w, p } = totals()
   const activeTimer = running || paused
-  const clock=[Math.floor(w/3600),Math.floor(w/60)%60,w%60].map(n=>String(n).padStart(2,'0')).join(':')
-  const percent=t.est_minutes>0?Math.min(100,w/(t.est_minutes*60)*100):0
   const title = { start: 'Iniciar esta atividade?', finish: 'Finalizar esta atividade?', note: 'Anotações da atividade' }[ask]
   return (
     <li className={`task st-${t.status}${big ? ' big' : ''}${focus?' focus-task':''}`}>
-      <div className="task-info"><b>{t.title}</b> <span className="pill">{STATUS[t.status]}</span>{missionKey(t.description)&&<span className="pill prod-linked">Roadmap</span>}
+      <div className="task-info"><b>{t.title}</b> {!focus&&<span className="pill">{STATUS[t.status]}</span>}{missionKey(t.description)&&<span className="pill prod-linked">Roadmap</span>}
         <div className="muted">{t.start_time && `${t.start_time.slice(0, 5)} · `}{TASK_CATS[t.category] || t.category} · {fmtMin(t.est_minutes)} previstos{t.actual_minutes != null && !activeTimer && ` · ${fmtMin(t.actual_minutes)} reais`}</div>
         {activeTimer && !focus && <p className="small muted">Em atividade {fmtDur(w)} · Pausado {fmtDur(p)}</p>}
         {t.description && <p className="muted small">{m && <span className={`tm ${late ? 'late' : 'on'}`}>{m[0]}</span>}{m && rest ? ' · ' : ''}{rest}</p>}
         {t.note_title && <p className="small note-t">Anotação: {t.note_title}</p>}</div>
-      {focus&&<div className="focus-clock"><span className="focus-clock-label"><i className={running?'running':paused?'paused':''}/>{running?'Em atividade':paused?'Em pausa':'Pronto para iniciar'}</span><div className="focus-digits" aria-label="Tempo em atividade">{clock}</div><div className="prod-progress"><i style={{width:percent+'%'}}/></div><div className="focus-clock-meta"><span>{fmtMin(t.est_minutes)} previstos</span><span>Pausa: {fmtDur(p)}</span></div></div>}
+      {focus&&<FocusClock elapsed={w} pausedSeconds={p} plannedMinutes={t.est_minutes} running={running} paused={paused}/>}
       <div className="actions">
         {running || paused ? <div className="main-act">
           <button className="primary cta" disabled={saving} onClick={() => open('finish')}>Finalizar</button>
           <button className={`round${paused ? ' resume' : ''}`} disabled={saving} onClick={paused ? resume : pause} aria-label={paused ? 'Retomar' : 'Pausar'} title={paused ? 'Retomar' : 'Pausar'}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
-        </div> : !done && <button className="primary cta" disabled={saving} onClick={() => open('start')}>Iniciar</button>}
+        </div> : !done && <button className="primary cta" disabled={saving} onClick={() => open('start')}>{focus?'Iniciar foco':'Iniciar'}</button>}
         <div className="sec">
           <select disabled={saving} aria-label="Ações" value="" onChange={(e) => other(e.target.value)}>
             <option value="">Ações</option>
