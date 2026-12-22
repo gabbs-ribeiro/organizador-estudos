@@ -138,14 +138,15 @@
 .achievement .metric-icon {color:var(--ok)}
 .achievement {border-color:#3b4140;background:#181819}
 
-/* A living eye, without a container. Both states stay present for an animated blink. */
+/* A spectral eye, without a container. Both states stay present for an animated blink. */
 .focus-toggle,.focus-toggle.active,.focus-toggle:hover {
   width:68px;height:52px;padding:0;display:grid;place-items:center;color:var(--ink);
   border:0;background:transparent;box-shadow:none;border-radius:0;
 }
 .focus-toggle:focus-visible {outline-offset:2px;border-radius:10px}
-.focus-toggle .focus-eye {overflow:visible;filter:drop-shadow(0 2px 7px #0008);transition:transform 230ms cubic-bezier(.2,.8,.25,1)}
-.focus-toggle:hover .focus-eye {transform:scale(1.07)}
+.focus-toggle .focus-eye {overflow:visible;opacity:.82;filter:drop-shadow(0 0 5px #c4cbd21a);transition:transform 230ms cubic-bezier(.2,.8,.25,1),opacity 200ms ease,filter 200ms ease}
+.focus-toggle:hover .focus-eye,.focus-toggle:focus-visible .focus-eye {opacity:1;filter:drop-shadow(0 0 8px #c4cbd238)}
+.focus-eye-halo {filter:drop-shadow(0 0 2.5px #e1e7eb55)}
 .focus-toggle:active:not(:disabled) {filter:none}
 .focus-toggle:active .focus-eye {transform:scale(.93)}
 .focus-eye-open,.focus-eye-closed,.focus-eye-blink,.focus-eye-iris {transform-box:fill-box;transform-origin:center}
@@ -154,7 +155,7 @@
 .focus-eye.is-closed .focus-eye-open {opacity:0;transform:scaleY(.035)}
 .focus-eye.is-closed .focus-eye-closed {opacity:1;transform:scaleY(1) translateY(0)}
 .focus-eye-iris {transition:transform 230ms ease}
-.focus-toggle:not(.active):hover .focus-eye-iris {transform:translateY(-1.5px) scale(1.04)}
+.focus-toggle:not(.active):hover .focus-eye-iris {transform:scale(1.025)}
 .focus-toggle:not(.active):hover .focus-eye-blink {animation:eye-wink 420ms cubic-bezier(.35,0,.25,1) 1 90ms}
 @keyframes eye-wink {0%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
 .focus-toggle-tooltip {right:0;color:var(--ink);background:#202022;border-color:#444446}

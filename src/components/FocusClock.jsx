@@ -1,26 +1,25 @@
 import { focusProgress } from '../lib/momentum'
 import { fmtMin, fmtDur } from '../lib/util'
 
-// An expressive, borderless eye: the eyelids close rather than switching to a slash.
+// A spectral eye: a thin silver silhouette, a dark iris and a tapered closed lid.
 export function EyeIcon({off=false,size=58}){
   return <svg className={'focus-eye'+(off?' is-closed':'')} width={size} height={size*0.74} viewBox="0 0 64 47" fill="none" aria-hidden="true">
     <g className="focus-eye-open">
       <g className="focus-eye-blink">
-        <path d="M3 24C10 12 20 7 32 7c12 0 22 5 29 17-7 11-17 17-29 17S10 35 3 24Z" fill="#d4d7d9"/>
-        <path d="M3 24C10 12 20 7 32 7c12 0 22 5 29 17-7 8-17 13-29 13S10 32 3 24Z" fill="#f3f4f2"/>
+        <path d="M4 23.5C13 13.5 23 10 32 10s19 3.5 28 13.5C51 33.5 41 37 32 37S13 33.5 4 23.5Z" fill="#141516"/>
+        <path d="M4 23.5C13 13.5 23 10 32 10s19 3.5 28 13.5" stroke="#c1c5c8" strokeWidth="1.7" strokeLinecap="round"/>
+        <path d="M4 23.5C13 33.5 23 37 32 37s19-3.5 28-13.5" stroke="#63686d" strokeWidth="1.15" strokeLinecap="round"/>
         <g className="focus-eye-iris">
-          <circle cx="32" cy="24" r="13" fill="#4b6c82"/>
-          <circle cx="32" cy="24" r="11" fill="#86a4b4"/>
-          <circle cx="32" cy="24" r="8.1" fill="#15232c"/>
-          <circle cx="35.8" cy="19.7" r="3.6" fill="#fff"/>
-          <circle cx="27.7" cy="28" r="1.5" fill="#c4d6df"/>
+          <circle cx="32" cy="23.5" r="10.4" fill="#24282b" stroke="#555c61" strokeWidth=".75"/>
+          <circle className="focus-eye-halo" cx="32" cy="23.5" r="7.4" stroke="#d4d8da" strokeWidth="1.6"/>
+          <path d="M32 16.1Q39.4 23.5 32 30.9 24.6 23.5 32 16.1Z" fill="#080909"/>
+          <path d="M32 18v11" stroke="#747b80" strokeOpacity=".55" strokeWidth=".7" strokeLinecap="round"/>
         </g>
-        <path d="M4 23.5C11 13 21 7 32 7c11 0 21 6 28 16.5" stroke="#fff" strokeOpacity=".75" strokeWidth="1.5" strokeLinecap="round"/>
       </g>
     </g>
-    <g className="focus-eye-closed" stroke="#e3e6e5" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 20Q32 41 57 20"/>
-      <path d="m14 25-5 7m15-2-2 8m18-8 2 8m8-13 5 7" strokeWidth="2.5"/>
+    <g className="focus-eye-closed">
+      <path d="M4 22.8Q32 32 60 22.8Q32 36 4 22.8Z" fill="#b8bfc3"/>
+      <path d="M6 23.2Q32 32.4 58 23.2" stroke="#c8cdd0" strokeWidth=".7" strokeLinecap="round" opacity=".65"/>
     </g>
   </svg>
 }
