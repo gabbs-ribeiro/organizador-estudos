@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasks, quests, goals, quiz } from '../services/api'
 import { today, iso, weekStart, addDays, DIA_FULL, fmtMin, TASK_CATS } from '../lib/util'
-import { nextMilestone, missionKey, missionTask, milestones } from '../lib/quests'
+import { roadmapPosition, missionKey, missionTask } from '../lib/quests'
 import { Greeting } from '../components/HeroInfo'
 import TaskItem from '../components/TaskItem'
 import Goals from '../components/Goals'
@@ -9,6 +9,7 @@ import { Achievement, Meter, MetricIcon, useAchievement } from '../components/Mo
 import { weeklyMomentum, progressPercent } from '../lib/momentum'
 import { FocusToggle } from '../components/FocusClock'
 import PageSkeleton from '../components/PageSkeleton'
+import HomeOverview from '../components/HomeOverview'
 
 const valid = t => !['adiada','nao_realizada'].includes(t.status)
 const active = t => ['em_andamento','pausada'].includes(t.status)
@@ -55,15 +56,14 @@ export default function Dashboard({ goto, active: visible=true, focus=false, set
   const todays=week.filter(t=>t.task_date===t0&&valid(t))
   const studies=todays.filter(t=>t.category!=='descanso'), finished=todays.filter(t=>t.status==='concluida')
   const pending=todays.filter(t=>t.status!=='concluida'), sorted=[...pending].sort((a,b)=>Number(active(b))-Number(active(a)))
-  const planned=sum(studies,'est_minutes'), taskMinutes=sum(studies,'actual_minutes'), practiceMinutes=goalSummary.count===null?sum(logs.filter(l=>l.log_date===t0),'actual_minutes'):goalSummary.practiceMinutes, total=taskMinutes+practiceMinutes
+  const planned=sum(studies,'est_minutes'), taskMinutes=sum(studies,'actual_minutes'), practiceMinutes=goalSummary.count===null?sum(logs.filter(l=>l.log_date===t0),'actual_minutes'):goalSummary.practiceMinutes
   const minutesLeft=sum(studies.filter(t=>t.status!=='concluida'),'est_minutes')
   const late=week.filter(t=>t.status==='adiada'||(t.task_date<t0&&['pendente','em_andamento','pausada'].includes(t.status)))
   const due=questions.filter(q=>q.next_review<=t0&&q.last_answered!==t0).length, reviewed=questions.filter(q=>q.last_answered===t0).length
-  const next=nextMilestone(doneSkills), scheduled=next&&todays.some(t=>missionKey(t.description)===next.key)
+  const position=roadmapPosition(doneSkills), next=position.next, scheduled=next&&todays.some(t=>missionKey(t.description)===next.key)
   const {days,current:weekTotal,previous,difference,daysActive,elapsedDays}=weeklyMomentum(week,logs,s,t0,goalSummary.count===null?null:practiceMinutes)
   const max=Math.max(60,...days.map(x=>x.minutes))
-  const agendaPct=progressPercent(finished.length,todays.length), skills=milestones.filter(m=>doneSkills.has(m.key)).length
-  const reviewTotal=due+reviewed
+  const agendaPct=progressPercent(finished.length,todays.length)
   const allDone=todays.length>0&&!pending.length
   const comparison=historyReady&&previous>0
   const addMission=async()=>{if(!next||busy)return;setBusy(true);setErr('');try{const rows=await tasks.range(t0,t0);if(!rows.some(t=>valid(t)&&missionKey(t.description)===next.key))await tasks.add(missionTask(next,t0));await load()}catch(e){setErr(e.message)}finally{setBusy(false)}}
@@ -71,13 +71,9 @@ export default function Dashboard({ goto, active: visible=true, focus=false, set
   return <>
     <header className="prod-header"><div><p className="prod-kicker">{DIA_FULL[d.getDay()]}, {d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})}</p>{focus?<h1>Modo foco</h1>:<Greeting/>}</div><FocusToggle active={focus} onToggle={()=>setFocus(!focus)}/></header>
     {err&&<p className="err" role="alert">{err}</p>}
-    {!focus&&<div className="prod-stats momentum-stats">
-      <article className="card prod-stat tone-blue"><span className="metric-heading"><span>Estudo hoje</span><span className="metric-icon"><MetricIcon name="time"/></span></span><strong>{fmtMin(total)}</strong><Meter value={taskMinutes} target={planned} label="Tempo de atividades frente ao planejado" tone="blue"/><small>{fmtMin(taskMinutes)} nas atividades · {fmtMin(practiceMinutes)} prática</small><small className="metric-context">{planned>0?fmtMin(planned)+' previstos na agenda':'Planeje uma atividade para hoje'}</small></article>
-      <article className={'card prod-stat tone-green'+(allDone?' metric-complete':'')}><span className="metric-heading"><span>Agenda concluída</span><span className="metric-icon"><MetricIcon name="check"/></span></span><strong>{finished.length}<small> / {todays.length}</small></strong><Meter value={finished.length} target={todays.length} label="Atividades concluídas"/><small>{allDone?'Agenda finalizada!':todays.length?agendaPct+'% concluído · '+pending.length+' em aberto':'Nenhuma atividade planejada'}</small><small className="metric-context">{allDone?'Você fez o que planejou.':pending.length?'Uma atividade de cada vez.':'Organize seu dia no mural.'}</small></article>
-      <button className={'card prod-stat prod-stat-button tone-amber'+(reviewReady&&due===0&&reviewed>0?' metric-complete':'')} onClick={()=>goto('revisao')}><span className="metric-heading"><span>Revisão espaçada</span><span className="metric-icon"><MetricIcon name="review"/></span></span><strong>{reviewReady?due:'—'}<small> pendentes</small></strong><Meter value={reviewed} target={reviewTotal} label="Progresso das revisões" tone="amber"/><small>{reviewReady?reviewed+' respondidas hoje':'Carregando revisões…'}</small><small className="metric-context">{reviewReady?(due>0?'Revisar agora ↗':reviewed>0?'Revisões em dia ✓':'Nenhuma revisão prevista'):'Abrir revisão ↗'}</small></button>
-      <button className="card prod-stat prod-stat-button tone-violet" onClick={()=>goto('missoes')}><span className="metric-heading"><span>Roadmap</span><span className="metric-icon"><MetricIcon name="route"/></span></span><strong>{roadReady?skills:'—'}<small> / {milestones.length}</small></strong><Meter value={skills} target={milestones.length} label="Habilidades validadas" tone="violet"/><small>{roadReady?progressPercent(skills,milestones.length)+'% das habilidades validadas':'Carregando progresso…'}</small><small className="metric-context">Explorar minha trilha ↗</small></button>
-    </div>}
-    {!focus&&roadReady&&next&&<section className="prod-next card tone-violet"><div className="prod-next-main"><span className="next-label"><span className="metric-icon"><MetricIcon name="spark"/></span><span>Próximo passo · {next.phase}</span></span><h2>{next.t}</h2><p>{next.evidence}</p></div><div className="prod-next-actions"><button className="primary" onClick={addMission} disabled={busy||scheduled}>{scheduled?'Na agenda de hoje':'+ Planejar '+fmtMin(next.minutes)}</button><button className="ghost" onClick={()=>goto('missoes')}>Ver roadmap</button></div></section>}
+    {!focus&&<HomeOverview taskMinutes={taskMinutes} practiceMinutes={practiceMinutes} planned={planned}
+      position={position} roadReady={roadReady} scheduled={scheduled} busy={busy} onPlan={addMission} onRoadmap={()=>goto('missoes')}
+      finished={finished.length} taskCount={todays.length} reviewReady={reviewReady} due={due} reviewed={reviewed} onReview={()=>goto('revisao')}/>}
     <section className={'prod-agenda'+(focus?' focus-agenda':'')}>
       <div className="row between wrap"><div><h2>{focus?'Uma atividade de cada vez':'Minha agenda'}</h2><p className="small muted">{pending.length?(focus?finished.length+' de '+todays.length+' atividades concluídas':fmtMin(minutesLeft)+' previstos nas atividades abertas'):'Tudo planejado para hoje está concluído.'}</p></div>{focus&&todays.length>0&&<div className="focus-agenda-progress"><span>{agendaPct}% da agenda</span><Meter value={finished.length} target={todays.length} label="Atividades do dia concluídas"/></div>}{(!focus||!pending.length)&&<button className="ghost" onClick={()=>setQuick(!quick)}>{quick?'Cancelar':'+ Nova tarefa'}</button>}</div>
       {quick&&(!focus||!pending.length)&&<form className="card prod-quick" onSubmit={quickAdd}><input name="title" required placeholder="O que você quer fazer?" aria-label="Título"/><select name="category" aria-label="Matéria">{Object.entries(TASK_CATS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select name="minutes" aria-label="Duração" defaultValue="30">{[15,25,30,45,60,90,120].map(n=><option key={n} value={n}>{n} min</option>)}</select><button className="primary" disabled={busy}>Adicionar</button></form>}

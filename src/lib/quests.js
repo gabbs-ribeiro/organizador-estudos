@@ -68,3 +68,17 @@ export const missionMarker = k => `[missao:${k}]`
 export const missionKey = text => (text || '').match(/\[missao:([\w-]+:[\w-]+)\]/)?.[1]
 export const cleanMission = text => (text || '').replace(/\s*\[missao:[\w-]+:[\w-]+\]/g,'').trim()
 export const missionTask = (m, date) => ({ title:m.t, category:m.category, task_date:date, est_minutes:m.minutes, description:`${m.evidence}\n${missionMarker(m.key)}` })
+
+// "Current" means the first unvalidated milestone in the established roadmap order,
+// not an assumption that all earlier phases are the only ones the learner has touched.
+export function roadmapPosition(done) {
+  const next = nextMilestone(done)
+  const phases = QUESTS.map((q,index)=>{
+    const entries = milestones.filter(m=>m.phaseId===q.id)
+    const validated = entries.filter(m=>done.has(m.key)).length
+    return {id:q.id,title:q.title,index:index+1,entries,validated,total:entries.length,percent:Math.round(validated/entries.length*100)}
+  })
+  const phase = next ? phases.find(p=>p.id===next.phaseId) : null
+  return {next,phase,phases,validated:phases.reduce((sum,p)=>sum+p.validated,0),total:milestones.length,
+    nextIndex:phase?phase.entries.findIndex(m=>m.key===next.key)+1:null}
+}
