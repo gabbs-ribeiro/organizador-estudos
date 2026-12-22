@@ -11,7 +11,7 @@ const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
 const Pencil = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
 
 // Anotação em tela cheia: leitura; lápis liga a edição com barra de ferramentas (formatação só no texto selecionado).
-export default function NoteScreen({ note: first, subject, subjects, startEditing, onClose, onChanged, onMove, onDelete }) {
+export default function NoteScreen({ note: first, subject, subjects, startEditing, active=true, onClose, onChanged, onMove, onDelete }) {
   const [note, setNote] = useState(first), [editing, setEditing] = useState(Boolean(startEditing)), [title, setTitle] = useState(first.title)
   const [err, setErr] = useState(''), [hint, setHint] = useState('')
   const [destinationId, setDestinationId] = useState(''), [moving, setMoving] = useState(false), [showMoveDialog, setShowMoveDialog] = useState(false)
@@ -23,14 +23,14 @@ export default function NoteScreen({ note: first, subject, subjects, startEditin
     decorate(ed.current); ed.current.focus()
   }, [editing]) // eslint-disable-line
   useEffect(() => {
-    if (editing) return
+    if (editing || !active) return
     const k = (e) => {
       if (e.key !== 'Escape') return
       if (showMoveDialog && !moving) { setShowMoveDialog(false); setDestinationId(''); setErr('') }
       else if (!showMoveDialog) onClose()
     }
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [editing, onClose, showMoveDialog, moving])
+  }, [editing, active, onClose, showMoveDialog, moving])
 
   const flash = (m) => { setHint(m); setTimeout(() => setHint(''), 2200) }
   const hasSelection = () => { const s = getSelection(); return s.rangeCount > 0 && !s.isCollapsed && ed.current.contains(s.anchorNode) }

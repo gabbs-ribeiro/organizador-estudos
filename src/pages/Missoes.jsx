@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { quests, tasks } from '../services/api'
 import { QUESTS, EXTERNAL, key, questXp, questMax, totalMax, totalXp, nextMilestone, milestones, missionTask, missionKey } from '../lib/quests'
+import PageSkeleton from '../components/PageSkeleton'
 import { today, fmtMin } from '../lib/util'
 
-export default function Missoes({ goto }) {
+export default function Missoes({ goto, active=true }) {
   const [done,setDone] = useState(null), [err,setErr] = useState(''), [msg,setMsg] = useState(''), [busy,setBusy] = useState(false)
   const [scheduled,setScheduled] = useState([]), [filter,setFilter] = useState('todas'), [open,setOpen] = useState({})
-  useEffect(() => { Promise.all([quests.list(),tasks.range(today(),today())]).then(([r,t]) => {setDone(new Set(r.map(x=>x.task_key)));setScheduled(t)}).catch(e=>setErr(e.message)) },[])
+  useEffect(() => { if(!active)return; Promise.all([quests.list(),tasks.range(today(),today())]).then(([r,t]) => {setDone(new Set(r.map(x=>x.task_key)));setScheduled(t)}).catch(e=>setErr(e.message)) },[active])
   const toggle = async k => {
     if(busy) return
     setBusy(true); setErr('')
@@ -18,7 +19,7 @@ export default function Missoes({ goto }) {
     try { const list=await tasks.range(today(),today()); if (!list.some(t=>missionKey(t.description)===m.key && !['adiada','nao_realizada'].includes(t.status))) await tasks.add(missionTask(m,today())); setScheduled(await tasks.range(today(),today()));setMsg('Sessão adicionada ao seu dia. Valide a habilidade quando conseguir demonstrá-la.') }
     catch(e){setErr(e.message)} finally {setBusy(false)}
   }
-  if(!done) return <p role={err?'alert':undefined}>{err || 'Carregando…'}</p>
+  if(!done) return err?<p role="alert">{err}</p>:<PageSkeleton title="Roadmap"/>
   const next=nextMilestone(done), count=milestones.filter(m=>done.has(m.key)).length
   const pct=Math.floor(totalXp(done)/totalMax*100)
   const marked=m=>scheduled.some(t=>missionKey(t.description)===m.key && !['adiada','nao_realizada'].includes(t.status))

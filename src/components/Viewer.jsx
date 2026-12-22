@@ -38,8 +38,8 @@ function AddToNotebook({ src }) {
 }
 
 // Leitor: anotação em tela cheia (celular) / folha grande (PC) para estudar o conteúdo.
-export default function Viewer({ v, onClose }) {
-  useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose])
+export default function Viewer({ v, onClose, active=true }) {
+  useEffect(() => { if(!active)return; const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k) }, [onClose,active])
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label={v.title} onClick={onClose}>
       <article className="sheet" style={{ '--c': v.kind === 'Realização' ? 'var(--pur)' : 'var(--ac)' }} onClick={(e) => e.stopPropagation()}>

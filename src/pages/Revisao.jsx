@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import PageSkeleton from '../components/PageSkeleton'
 import { notebook, quiz, gerarPerguntas, reviewGeneration } from '../services/api'
 import { dueSession, dailySession, reviewPatch } from '../lib/quiz'
 import { useReviewGeneration, jobLabel, jobActive } from '../lib/reviewGeneration'
@@ -7,8 +8,8 @@ import { today } from '../lib/util'
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
 const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0, explanation: '' }
 
-export default function Revisao() {
-  const {state:generation,error:generationError,refresh:refreshGeneration}=useReviewGeneration()
+export default function Revisao({active=true}) {
+  const {state:generation,error:generationError,refresh:refreshGeneration}=useReviewGeneration(active)
   const [generationBusy,setGenerationBusy]=useState(false)
   const [notice,setNotice]=useState('')
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
@@ -22,11 +23,11 @@ export default function Revisao() {
     try { const [q, n, s] = await Promise.all([quiz.list(), notebook.notes(), notebook.subjects()]); setQs(q); setNotes(n); setSubs(s) }
     catch (e) { setErr(e.message); setQs((c) => c || []) }
   }, [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { if(active)load() }, [load,active])
   // Refresh questions when a job completes, not on every status poll.
   const completionKey=(generation?.jobs||[]).filter(j=>j.status==='completed').map(j=>j.note_id+':'+j.updated_at).join('|')
-  useEffect(()=>{if(completionKey)quiz.list().then(setQs).catch(e=>setErr(e.message))},[completionKey])
-  if (!qs) return <p>Carregando…</p>
+  useEffect(()=>{if(active&&completionKey)quiz.list().then(setQs).catch(e=>setErr(e.message))},[completionKey,active])
+  if (!qs) return <PageSkeleton title="Revisão"/>
 
   const noteTitle = (id) => notes.find((n) => n.id === id)?.title
   // anotação sugerida para gerar: a última escrita ou editada

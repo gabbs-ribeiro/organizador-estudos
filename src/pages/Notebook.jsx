@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notebook } from '../services/api'
+import PageSkeleton from '../components/PageSkeleton'
 import NoteScreen from '../components/NoteScreen'
 import { useReviewGeneration, jobLabel } from '../lib/reviewGeneration'
 import { subjectColor } from '../lib/subjectColor'
@@ -10,20 +11,20 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 const lastUpdate = (list) => list.reduce((m, n) => { const d = (n.updated_at || n.created_at || '').slice(0, 10); return d > m ? d : m }, '')
 
 // Caderno: um card por matéria. Clicar no card abre as anotações; clicar na anotação abre a tela cheia.
-export default function Notebook() {
-  const {state:generation,refresh:refreshGeneration}=useReviewGeneration()
+export default function Notebook({active=true}) {
+  const {state:generation,refresh:refreshGeneration}=useReviewGeneration(active)
   const [subs, setSubs] = useState([]), [notes, setNotes] = useState([]), [open, setOpen] = useState(null), [err, setErr] = useState('')
   const [loadingSubjects, setLoadingSubjects] = useState(true)
   const [search,setSearch]=useState('')
   const [name, setName] = useState(''), [adding, setAdding] = useState(false), [screen, setScreen] = useState(null)
-  const load = useCallback(async () => {
-    refreshGeneration()
-    setErr(''); setLoadingSubjects(true)
+  const load = useCallback(async (refresh=true) => {
+    if(refresh)refreshGeneration()
+    setErr('')
     const subjectsLoad = notebook.subjects().then(setSubs).catch((e) => setErr(e.message)).finally(() => setLoadingSubjects(false))
     const notesLoad = notebook.notes().then(setNotes).catch((e) => setErr((current) => current || e.message))
     await Promise.all([subjectsLoad, notesLoad])
   }, [refreshGeneration])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { if(active)load(false) }, [load,active])
   const guard = async (fn) => { try { await fn(); await load() } catch (e) { setErr(/duplicate/i.test(e.message) ? 'Já existe uma matéria com esse nome.' : e.message) } }
   const addSub = (e) => { e.preventDefault(); const n = name.trim(); if (!n) return; guard(async () => { const s = await notebook.addSubject(n); setOpen(s.id); setName(''); setAdding(false) }) }
   const delSub = (s, count) => window.confirm(`Excluir a matéria "${s.name}" e suas ${count} anotações? Isso não pode ser desfeito.`) && guard(() => notebook.removeSubject(s.id))
@@ -42,7 +43,7 @@ export default function Notebook() {
       </header>
       {generation?.available&&<div className="prod-review-banner"><span><strong>{generation.enabled?'Geração automática ativa':'Geração automática desativada'}</strong><small>{generation.demo?'Simulação local; nenhuma chamada à IA.':generation.enabled?'Novas anotações elegíveis entram na fila ao salvar.':'Ative na aba Revisão para gerar perguntas ao salvar.'}</small></span>{generation.jobs.some(j=>['pending','retry','processing'].includes(j.status))&&<span className="pill">Fila ativa</span>}</div>}
       {err && <p role="alert" className="err">{err}</p>}<input className="prod-search" type="search" placeholder="Buscar matéria, anotação ou conteúdo…" aria-label="Buscar no caderno" value={search} onChange={e=>setSearch(e.target.value)}/>
-      {loadingSubjects ? <p className="empty">Carregando matérias…</p> : subs.length === 0 ? <p className="empty">Nenhuma matéria ainda. Use o + abaixo para criar a primeira (ex.: Java, Algoritmos, Banco de dados).</p> :
+      {loadingSubjects ? <PageSkeleton variant="cards"/> : subs.length === 0 ? <p className="empty">Nenhuma matéria ainda. Use o + abaixo para criar a primeira (ex.: Java, Algoritmos, Banco de dados).</p> :
         <div className="sj-grid">
           {subs.filter(s=>!search.trim()||s.name.toLowerCase().includes(search.toLowerCase())||notes.some(n=>n.subject_id===s.id&&[n.title,n.body].join(" ").toLowerCase().includes(search.toLowerCase()))).map((s) => {
             const allNotes=notes.filter(n=>n.subject_id===s.id); const list = notes.filter((n) => n.subject_id === s.id && (!search.trim()||[s.name,n.title,n.body].join(" ").toLowerCase().includes(search.toLowerCase()))), isOpen = open === s.id || !!search.trim(), upd = lastUpdate(list)
@@ -70,7 +71,7 @@ export default function Notebook() {
         {adding && <form onSubmit={addSub}><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome da matéria (ex.: Java)" aria-label="Nome da matéria" /><button className="primary">Criar</button></form>}
         <button className={`nb-plus${adding ? ' on' : ''}`} onClick={() => setAdding(!adding)} aria-label="Nova matéria" aria-expanded={adding} title="Nova matéria">+</button>
       </div>
-      {screen && <NoteScreen key={screen.note.id || 'nova'} note={screen.note} subject={screen.subject} subjects={subs} startEditing={screen.editing}
+      {screen && <NoteScreen active={active} key={screen.note.id || 'nova'} note={screen.note} subject={screen.subject} subjects={subs} startEditing={screen.editing}
         onClose={() => setScreen(null)} onChanged={load} onMove={moveNote} onDelete={(id) => { setScreen(null); guard(() => notebook.removeNote(id)) }} />}
     </>
   )

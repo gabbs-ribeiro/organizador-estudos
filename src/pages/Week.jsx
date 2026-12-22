@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasks, routines, goals } from '../services/api'
+import PageSkeleton from '../components/PageSkeleton'
 import Viewer from '../components/Viewer'
 import RoutineEdit from '../components/RoutineEdit'
 import { dateObject, shiftDate, planningWeekOffset, taskFromPlan } from '../lib/planning'
@@ -17,7 +18,8 @@ const metaOf = (t) => [TASK_CATS[t.category] || t.category, `${fmtMin(t.est_minu
   t.actual_minutes != null ? `${fmtMin(t.actual_minutes)} reais` : t.work_seconds > 0 ? `Em atividade ${fmtDur(t.work_seconds)}` : null,
   t.paused_seconds > 0 ? `Pausado ${fmtDur(t.paused_seconds)}` : null].filter(Boolean).join(' · ')
 
-export default function Week() {
+export default function Week({active=true}) {
+  const [loadedWeek,setLoadedWeek]=useState(null)
   const [selected,setSelected]=useState(today())
   const off=planningWeekOffset(selected)
   const [list, setList] = useState([]), [logs, setLogs] = useState([]), [rt, setRt] = useState([]), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [view, setView] = useState(null), [editing, setEditing] = useState(null)
@@ -31,18 +33,19 @@ export default function Week() {
   const openNew=()=>{setEditingTask(null);setForm(blankForm());setShowForm(true)}
   const openEdit=t=>{setEditingTask(t);setForm({title:t.title,category:t.category,minutes:t.est_minutes,time:t.start_time?.slice(0,5)||'',description:cleanMission(t.description)});setShowForm(true)}
   useEffect(() => { // no celular, abre já com o dia de hoje centralizado
+    if(!active)return
     const g = gridRef.current, now = g?.querySelector('.wd.selected')
     if (g) g.scrollLeft = now ? Math.max(0, now.offsetLeft - (g.clientWidth - now.clientWidth) / 2) : 0
-  }, [off,selected])
+  }, [off,selected,active,loadedWeek])
   const load = useCallback(async () => {
     const seq=++loadSequence.current
     try {
       const a = iso(start), b = iso(addDays(start, 6))
       const [t, l, r] = await Promise.all([tasks.range(a, b), goals.logs(a, b), routines.list()])
-      if(seq===loadSequence.current){setList(t); setLogs(l); setRt(r); setErr('')}
-    } catch (e) { if(seq===loadSequence.current)setErr(e.message) }
+      if(seq===loadSequence.current){setList(t); setLogs(l); setRt(r); setErr('');setLoadedWeek(off)}
+    } catch (e) { if(seq===loadSequence.current){setErr(e.message);setLoadedWeek(off)} }
   }, [off]) // eslint-disable-line
-  useEffect(() => { load() }, [load])
+  useEffect(() => { if(active)load() }, [load,active])
   async function add(e) {
     e.preventDefault();if(saving)return
     setSaving(true);setErr('');setMsg('')
@@ -69,16 +72,17 @@ export default function Week() {
   const catOpts = Object.entries(TASK_CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)
   const minutesOfTasks = (items) => items.reduce((sum, task) => sum + (task.actual_minutes || 0), 0)
   const minutesOfLogs = (items) => items.reduce((sum, log) => sum + (log.actual_minutes || 0), 0)
-  const weekTasks = list.filter((task) => task.status !== 'nao_realizada' && task.category !== 'descanso')
+  const weekTasks = (loadedWeek===off?list:[]).filter((task) => task.status !== 'nao_realizada' && task.category !== 'descanso')
   const theoryMinutes = minutesOfTasks(weekTasks)
-  const practiceMinutes = minutesOfLogs(logs)
+  const practiceMinutes = minutesOfLogs(loadedWeek===off?logs:[])
   const totalMinutes = theoryMinutes + practiceMinutes
   const cats = [...new Set(weekTasks.map((t) => t.category))]
-  const dayTasks=list.filter(t=>t.task_date===selected&&t.status!=='nao_realizada')
+  const dayTasks=(loadedWeek===off?list:[]).filter(t=>t.task_date===selected&&t.status!=='nao_realizada')
   const planMinutes=dayTasks.filter(t=>!['concluida','adiada'].includes(t.status)&&t.category!=='descanso').reduce((a,t)=>a+(t.est_minutes||0),0)
   const dayLabel=dateObject(selected).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})
   const detailOf=t=>setView({kind:'Tarefa',date:dayLabel,title:t.note_title||t.title,sub:t.title+' · '+STATUS[t.status],body:t.note_body,meta:metaOf(t),addSource:t.note_title||t.note_body?{type:'task',id:t.id,date:t.task_date,title:t.note_title||t.title,body:t.note_body}:null})
   const selectField=(k,v)=>setForm(p=>({...p,[k]:v}))
+  if(loadedWeek===null)return <PageSkeleton title="Mural da semana"/>
   return (
     <>
       <div className="wk">
@@ -143,7 +147,7 @@ export default function Week() {
           })}
         </div>
       </div>
-      {view && <Viewer v={view} onClose={() => setView(null)} />}
+      {view && <Viewer active={active} v={view} onClose={() => setView(null)} />}
       {editing && <RoutineEdit r={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} onError={setErr} />}
       <details className="manage"><summary>Gerenciar rotina padrão</summary>
         <h2>Rotina padrão</h2><p className="muted small">Modelo dos próximos dias. Ao editar, você escolhe se vale também para as tarefas pendentes já geradas.</p>

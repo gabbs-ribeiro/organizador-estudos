@@ -5,11 +5,12 @@ export const jobLabel = (job,demo=false) => {
   return ({pending:'Na fila',processing:'Gerando…',retry:'Nova tentativa agendada',completed:demo?'Simulação concluída':job.generated_count?job.generated_count+' nova(s) pergunta(s)':'Sem novas perguntas',skipped:'Sem conteúdo suficiente / atualizado',failed:'Geração não concluída'})[job.status]||job.status
 }
 export const jobActive=job=>['pending','processing','retry'].includes(job?.status)
-export function useReviewGeneration(){
+export function useReviewGeneration(active=true){
   const [state,setState]=useState(null),[error,setError]=useState('')
   const refresh=useCallback(async()=>{try{const s=await reviewGeneration.state();setState(s);setError('');return s}catch(e){setError(e.message);return null}},[])
-  // Poll only while this page is mounted. The real worker does not depend on the browser.
+  // Poll only while the page is visible. The real worker does not depend on the browser.
   useEffect(()=>{
+    if(!active)return
     let alive=true,timer
     const run=async()=>{
       let delay=30000
@@ -22,6 +23,6 @@ export function useReviewGeneration(){
       if(alive)timer=setTimeout(run,delay)
     }
     run();return()=>{alive=false;clearTimeout(timer)}
-  },[])
+  },[active])
   return {state,error,refresh}
 }

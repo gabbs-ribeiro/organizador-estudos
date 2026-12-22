@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase, configured } from './lib/supabase'
 import { demoMode } from './lib/demo'
 import Auth from './pages/Auth'
@@ -12,18 +12,34 @@ const paths={layout:<><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14
 const Icon=({name})=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>
 export default function App() {
   const [session,setSession]=useState(demoMode?{demo:true}:undefined)
-  const [tab,setTab]=useState('hoje')
   useEffect(()=>{if(demoMode||!configured)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>data.subscription.unsubscribe()},[])
   if(!demoMode&&!configured)return <main className="center"><div className="card"><h2>Configuração pendente</h2><p>Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.</p><a className="primary" href="?demo=1">Experimentar demonstração</a></div></main>
   if(session===undefined)return <main className="center"><p>Carregando…</p></main>
   if(!session)return <><Auth/><a className="demo-link" href="?demo=1">Explorar demonstração sem login</a></>
-  const Page=TABS.find(t=>t[0]===tab)[3]
-  return <div className="shell prod-shell">
+  return <Workspace key={session.user?.id||'demo'}/>
+}
+function Workspace(){
+  const [tab,setTab]=useState('hoje')
+  const [visited,setVisited]=useState(['hoje'])
+  const [focus,setFocus]=useState(false)
+  const goto=useCallback(key=>{
+    setVisited(previous=>previous.includes(key)?previous:[...previous,key])
+    setTab(key)
+    if(key!=='hoje')setFocus(false)
+    window.scrollTo({top:0,behavior:'instant'})
+  },[])
+  useEffect(()=>{
+    if(!focus||tab!=='hoje')return
+    const exit=e=>{if(e.key==='Escape'&&!document.querySelector('.page-panel:not([hidden]) [role="dialog"], .page-panel:not([hidden]) .screen, .page-panel:not([hidden]) .viewer'))setFocus(false)}
+    window.addEventListener('keydown',exit)
+    return()=>window.removeEventListener('keydown',exit)
+  },[focus,tab])
+  return <div className={'shell prod-shell'+(focus&&tab==='hoje'?' is-focus':'')}>
     <nav className="nav prod-nav" aria-label="Principal">
-      <div className="prod-brand"><div className="prod-logo">G<span>.</span></div><div><strong>Estudos</strong><small>Meu espaço de evolução</small></div></div>
-      {TABS.map(([k,l,icon])=><button key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)}><Icon name={icon}/><span>{l}</span></button>)}
-      <div className="prod-nav-bottom"><p className="small muted">Constância, não perfeição.</p>{demoMode?<a className="ghost" href={location.pathname}>Sair da demo</a>:<button className="out" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div>
+      <div className="prod-brand"><div className="prod-logo">G<span>.</span></div><div><strong>Estudos</strong><small>Workspace pessoal</small></div></div>
+      {TABS.map(([k,l,icon])=><button key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>goto(k)}><Icon name={icon}/><span>{l}</span></button>)}
+      <div className="prod-nav-bottom">{demoMode?<a className="ghost" href={location.pathname}>Sair da demo</a>:<button className="out" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div>
     </nav>
-    <main className="page prod-page">{demoMode&&<div className="prod-demo">DEMONSTRAÇÃO <span>Dados fictícios · alterações apenas neste navegador</span></div>}<Page goto={setTab}/><div className="prod-mobile-exit">{demoMode?<a href={location.pathname}>Sair da demonstração</a>:<button className="ghost" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div></main>
+    <main className="page prod-page">{demoMode&&<div className="prod-demo">DEMONSTRAÇÃO <span>Dados fictícios · alterações apenas neste navegador</span></div>}{TABS.map(([key,label,_icon,Page])=>visited.includes(key)&&<section key={key} className="page-panel" aria-label={label} hidden={tab!==key}><Page goto={goto} active={tab===key} focus={focus&&tab===key} setFocus={setFocus}/></section>)}<div className="prod-mobile-exit">{demoMode?<a href={location.pathname}>Sair da demonstração</a>:<button className="ghost" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div></main>
   </div>
 }
