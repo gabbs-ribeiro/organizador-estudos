@@ -4,11 +4,26 @@ import { progressPercent } from '../lib/momentum'
 import '../pages/home-overview.css'
 
 function PhaseTrack({position}){
-  return <div className="home-phase-track" aria-label="Progresso de cada fase do roadmap">
-    {position.phases.map(p=><div key={p.id} className={`home-phase-segment${p.id===position.phase?.id?' current':''}${p.validated===p.total?' completed':''}`} title={`${p.title}: ${p.validated}/${p.total} habilidades validadas${p.id===position.phase?.id?' · fase atual':''}`} role="progressbar" aria-label={p.title+(p.id===position.phase?.id?' (fase atual)':'')} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.validated} aria-valuetext={`${p.validated} de ${p.total} habilidades validadas`}>
-      <span className="home-phase-fill" style={{width:p.percent+'%'}}/>
-      {p.id===position.phase?.id&&<span className="home-phase-marker" aria-hidden="true"/>}
-    </div>)}
+  const step=88, start=18, end=start+step*position.phases.length
+  const point=i=>({x:start+step*i,y:i%2?20:58})
+  const segments=position.phases.map((p,i)=>{
+    const from=point(i), to=point(i+1), mid=(from.x+to.x)/2
+    return {...p,to,d:`M ${from.x} ${from.y} C ${mid} ${from.y}, ${mid} ${to.y}, ${to.x} ${to.y}`,
+      current:p.id===position.phase?.id, completed:p.validated===p.total}
+  })
+  return <div className="home-phase-track" aria-label="Caminho de progresso das fases do roadmap">
+    <svg className="home-phase-route" viewBox={`0 0 ${end+18} 78`} role="img" aria-label={segments.map(p=>`${p.title}: ${p.validated} de ${p.total}${p.current?' (fase atual)':''}`).join('; ')}>
+      {segments.map(p=><path key={p.id} className="home-route-base" d={p.d}/>)}
+      {segments.filter(p=>p.percent>0).map(p=><path key={p.id} className="home-route-fill" d={p.d} pathLength="100" strokeDasharray={`${p.percent} 100`}/>)}
+      <circle className="home-route-start" cx={point(0).x} cy={point(0).y} r="3.5"/>
+      {segments.filter(p=>p.current).map(p=><path key={p.id} className="home-route-head" d={p.d} pathLength="100" strokeDasharray=".1 100" strokeDashoffset={-p.percent}/>)}
+      {segments.map(p=><g key={p.id} className={`home-route-node${p.current?' current':''}${p.completed?' completed':''}`} transform={`translate(${p.to.x} ${p.to.y})`}>
+        <title>{p.title} · {p.validated}/{p.total} habilidades{p.current?' · fase atual':''}</title>
+        <circle className="home-route-halo" r="13"/>
+        <circle className="home-route-disc" r="9"/>
+        {p.completed?<path className="home-route-check" d="M -3.5 0 L -1 2.6 L 4 -2.8"/>:<text textAnchor="middle" dominantBaseline="central">{p.index}</text>}
+      </g>)}
+    </svg>
   </div>
 }
 
@@ -22,7 +37,7 @@ export default function HomeOverview({taskMinutes,practiceMinutes,planned,positi
     <div className="home-overview-main">
       <article className="home-study-hero">
         <div className="home-overview-heading"><h2>Estudo hoje</h2><MetricIcon name="time"/></div>
-        <div className="home-study-number" aria-label={`${hours} horas e ${minutes} minutos de estudo registrado`}><strong>{hours}<small>h</small><span>{minutes}<small>min</small></span></strong></div>
+        <div className="home-study-number" aria-label={`${hours} horas e ${minutes} minutos de estudo registrado`}><strong><span>{hours}<small>h</small></span><span>{minutes}<small>min</small></span></strong></div>
         <p className="home-study-caption">Tempo de estudo registrado</p>
         <div className="home-study-breakdown"><div><span>Atividades</span><strong>{fmtMin(taskMinutes)}</strong></div><div><span>Prática</span><strong>{fmtMin(practiceMinutes)}</strong></div></div>
         <div className="home-study-progress">
