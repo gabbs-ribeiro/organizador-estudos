@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notebook } from '../services/api'
 import NoteScreen from '../components/NoteScreen'
+import { useReviewGeneration, jobLabel } from '../lib/reviewGeneration'
 import { subjectColor } from '../lib/subjectColor'
 
 const SRC = { manual: 'Anotação', task: 'Tarefa', goal_log: 'Realização' }
@@ -10,16 +11,18 @@ const lastUpdate = (list) => list.reduce((m, n) => { const d = (n.updated_at || 
 
 // Caderno: um card por matéria. Clicar no card abre as anotações; clicar na anotação abre a tela cheia.
 export default function Notebook() {
+  const {state:generation,refresh:refreshGeneration}=useReviewGeneration()
   const [subs, setSubs] = useState([]), [notes, setNotes] = useState([]), [open, setOpen] = useState(null), [err, setErr] = useState('')
   const [loadingSubjects, setLoadingSubjects] = useState(true)
   const [search,setSearch]=useState('')
   const [name, setName] = useState(''), [adding, setAdding] = useState(false), [screen, setScreen] = useState(null)
   const load = useCallback(async () => {
+    refreshGeneration()
     setErr(''); setLoadingSubjects(true)
     const subjectsLoad = notebook.subjects().then(setSubs).catch((e) => setErr(e.message)).finally(() => setLoadingSubjects(false))
     const notesLoad = notebook.notes().then(setNotes).catch((e) => setErr((current) => current || e.message))
     await Promise.all([subjectsLoad, notesLoad])
-  }, [])
+  }, [refreshGeneration])
   useEffect(() => { load() }, [load])
   const guard = async (fn) => { try { await fn(); await load() } catch (e) { setErr(/duplicate/i.test(e.message) ? 'Já existe uma matéria com esse nome.' : e.message) } }
   const addSub = (e) => { e.preventDefault(); const n = name.trim(); if (!n) return; guard(async () => { const s = await notebook.addSubject(n); setOpen(s.id); setName(''); setAdding(false) }) }
@@ -37,6 +40,7 @@ export default function Notebook() {
       <header className="pg-head">
         <div><span className="wk-eyebrow">{loadingSubjects ? 'Suas matérias' : `${plural(subs.length, 'matéria', 'matérias')} · ${plural(notes.length, 'anotação', 'anotações')}`}</span><h1>Caderno</h1></div>
       </header>
+      {generation?.available&&<div className="prod-review-banner"><span><strong>{generation.enabled?'Geração automática ativa':'Geração automática desativada'}</strong><small>{generation.demo?'Simulação local; nenhuma chamada à IA.':generation.enabled?'Novas anotações elegíveis entram na fila ao salvar.':'Ative na aba Revisão para gerar perguntas ao salvar.'}</small></span>{generation.jobs.some(j=>['pending','retry','processing'].includes(j.status))&&<span className="pill">Fila ativa</span>}</div>}
       {err && <p role="alert" className="err">{err}</p>}<input className="prod-search" type="search" placeholder="Buscar matéria, anotação ou conteúdo…" aria-label="Buscar no caderno" value={search} onChange={e=>setSearch(e.target.value)}/>
       {loadingSubjects ? <p className="empty">Carregando matérias…</p> : subs.length === 0 ? <p className="empty">Nenhuma matéria ainda. Use o + abaixo para criar a primeira (ex.: Java, Algoritmos, Banco de dados).</p> :
         <div className="sj-grid">
@@ -54,7 +58,7 @@ export default function Notebook() {
                 </button>
                 {isOpen && <div className="sj-body">
                   {list.length === 0 ? <p className="empty">Nenhuma anotação nesta matéria.</p> : <div className="sj-notes">{list.map((n) =>
-                    <button key={n.id} className="entry" onClick={() => setScreen({ note: n, subject: s })}><span className="et">{n.title}</span><span className="muted small">{SRC[n.source_type]} · {dmy(n.source_date || n.created_at.slice(0, 10))}</span></button>)}</div>}
+                    <button key={n.id} className="entry" onClick={() => setScreen({ note: n, subject: s })}><span className="et">{n.title}</span><span className="muted small">{SRC[n.source_type]} · {dmy(n.source_date || n.created_at.slice(0, 10))}</span>{generation?.jobs.find(j=>j.note_id===n.id)&&<span className={"prod-job-status "+generation.jobs.find(j=>j.note_id===n.id).status}>{jobLabel(generation.jobs.find(j=>j.note_id===n.id),generation.demo)}</span>}</button>)}</div>}
                   <div className="sj-actions">
                     <button className="primary" onClick={() => setScreen({ note: { subject_id: s.id, title: '', body: null, body_html: null, source_type: 'manual' }, subject: s, editing: true })}>Nova anotação</button>
                     <button className="ghost" onClick={() => delSub(s, allNotes.length)}>Excluir matéria</button></div>

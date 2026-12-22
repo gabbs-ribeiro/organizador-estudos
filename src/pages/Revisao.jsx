@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
-import { notebook, quiz, gerarPerguntas } from '../services/api'
+import { notebook, quiz, gerarPerguntas, reviewGeneration } from '../services/api'
 import { dueSession, dailySession, reviewPatch } from '../lib/quiz'
+import { useReviewGeneration, jobLabel, jobActive } from '../lib/reviewGeneration'
 import { today } from '../lib/util'
 
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
 const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0, explanation: '' }
 
 export default function Revisao() {
+  const {state:generation,error:generationError,refresh:refreshGeneration}=useReviewGeneration()
+  const [generationBusy,setGenerationBusy]=useState(false)
+  const [notice,setNotice]=useState('')
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
   const [limit, setLimit] = useState(5)
   const [extra,setExtra] = useState(false)
@@ -19,6 +23,9 @@ export default function Revisao() {
     catch (e) { setErr(e.message); setQs((c) => c || []) }
   }, [])
   useEffect(() => { load() }, [load])
+  // Refresh questions when a job completes, not on every status poll.
+  const completionKey=(generation?.jobs||[]).filter(j=>j.status==='completed').map(j=>j.note_id+':'+j.updated_at).join('|')
+  useEffect(()=>{if(completionKey)quiz.list().then(setQs).catch(e=>setErr(e.message))},[completionKey])
   if (!qs) return <p>Carregando…</p>
 
   const noteTitle = (id) => notes.find((n) => n.id === id)?.title
@@ -30,6 +37,8 @@ export default function Revisao() {
   const { session, answered, total } = extra ? dailySession(qs, notes, today(), limit) : scheduled
   const due = scheduled.due
   const current = picked ? picked.q : session[0]
+  const activeJobs=(generation?.jobs||[]).filter(jobActive)
+  const chosenJob=generation?.jobs.find(j=>j.note_id===chosen)
 
   const answer = async (i) => {
     if (picked || busy || !session.length) return
@@ -39,14 +48,28 @@ export default function Revisao() {
     catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const guard = async (fn) => { setErr(''); try { await fn(); await load() } catch (e) { setErr(e.message) } }
-  const gerar = () => guard(async () => {
-    const n = notes.find((x) => x.id === chosen); if (!n) throw new Error('Escolha uma anotação.')
-    setBusy(true)
-    try {
-      const list = await gerarPerguntas(n.title, n.body || '')
-      await quiz.add(list.map((q) => ({ note_id: n.id, question: q.question, options: q.options, correct: q.correct, explanation: q.explanation || null })))
-    } finally { setBusy(false) }
-  })
+  const toggleAutomatic=async (enabled)=>{
+    setGenerationBusy(true);setErr('');setNotice('')
+    try{await reviewGeneration.setEnabled(enabled);await refreshGeneration();setNotice(enabled?'Novas anotações serão colocadas na fila automaticamente.':'Automação desativada para novas anotações. A fila existente continua.')}
+    catch(e){setErr(e.message)}finally{setGenerationBusy(false)}
+  }
+  const enqueue=async id=>{
+    setGenerationBusy(true);setNotice('');setErr('')
+    try{const job=await reviewGeneration.enqueue(id);await refreshGeneration();setNotice(job?.status==='completed'?'Esta versão já foi processada.':job?.status==='skipped'?'Anotação sem texto suficiente ou versão desatualizada.':'Anotação colocada na fila. Você pode continuar estudando.')}
+    catch(e){setErr(e.message)}finally{setGenerationBusy(false)}
+  }
+  const gerar = () => {
+    if(generation?.available)return enqueue(chosen)
+    return guard(async () => {
+      const n=notes.find(x=>x.id===chosen);if(!n)throw new Error('Escolha uma anotação.')
+      setBusy(true);setNotice('')
+      try{
+        const list=await gerarPerguntas(n.title,n.body||'',qs.filter(q=>q.note_id===n.id).map(q=>q.question))
+        if(list.length)await quiz.add(list.map(q=>({note_id:n.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||null})))
+        setNotice(list.length?list.length+' nova(s) pergunta(s) adicionada(s).':'Não havia novos conceitos para revisar.')
+      }finally{setBusy(false)}
+    })
+  }
   const salvar = (e) => {
     e.preventDefault()
     const opts = form.options.map((o) => o.trim()), filled = opts.filter(Boolean)
@@ -68,6 +91,13 @@ export default function Revisao() {
         <div className="row"><button className={mode === 'estudar' ? 'primary' : 'ghost'} onClick={() => setMode('estudar')}>Estudar</button>
           <button className={mode === 'perguntas' ? 'primary' : 'ghost'} onClick={() => setMode('perguntas')}>Perguntas</button></div></div>
       {err && <p role="alert" className="err">{err}</p>}
+      {notice&&<p role="status" className="ok">{notice}</p>}
+      {generationError&&<p className="muted small">Não foi possível carregar a fila: {generationError}</p>}
+      {generation?.available&&<section className="card prod-generation-head">
+        <div><h2>Geração automática</h2><p className="muted small">{generation.demo?'Simulação local; nenhuma chamada ao Gemini.':'Coloca novas anotações na fila ao salvar, sem esperar pela IA.'}</p></div>
+        <label className="prod-toggle"><input type="checkbox" checked={generation.enabled} disabled={generationBusy} onChange={e=>toggleAutomatic(e.target.checked)}/><span>{generation.enabled?'Ativada':'Desativada'}</span></label>
+        {activeJobs.length>0&&<p className="small" role="status">{activeJobs.length} anotação(ões) aguardando ou em processamento. Você pode fechar o app.</p>}
+      </section>}
 
       {mode === 'estudar' && <section className="card prod-review-overview"><div><span className="muted small">Respondidas hoje</span><strong>{answered}</strong></div><div><span className="muted small">Revisões previstas</span><strong>{due}</strong></div><div><label className="muted small" htmlFor="review-limit">Limite desta sessão</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div><label className="prod-check prod-review-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label></section>}
       {mode === 'estudar' && (current ? (
@@ -94,11 +124,13 @@ export default function Revisao() {
 
       {mode === 'perguntas' && <>
         <section className="card">
-          <h2>Gerar com IA</h2>
+          <h2>{generation?.available?'Adicionar anotação à fila':'Gerar com IA'}</h2>
           <div className="row wrap">{noteSelect(chosen, setNoteId, 'Escolha uma anotação do Caderno')}
-            <button className="primary" disabled={busy || !chosen} onClick={gerar}>{busy ? 'Gerando…' : 'Gerar 5 perguntas'}</button></div>
+            <button className="primary" disabled={busy || generationBusy || !chosen || jobActive(chosenJob) } onClick={gerar}>{busy||generationBusy?'Processando…':generation?.available?chosenJob?.status==='completed'?'Verificar alterações':jobActive(chosenJob)?'Na fila':chosenJob?.status==='failed'?'Tentar novamente':'Colocar na fila':'Gerar perguntas'}</button></div>
           {chosen && chosen === latest?.id && <p className="muted small" style={{ marginTop: '.5rem' }}>Sugerida: a última anotação que você escreveu.</p>}
+          {generation?.available===false&&<p className="small muted">Automação ainda não configurada no Supabase. A geração manual continua disponível.</p>}
         </section>
+        {generation?.available&&generation.jobs.length>0&&<section className="card prod-job-list"><h2>Fila de geração</h2>{generation.jobs.map(job=><div className="prod-job-row" key={job.note_id}><div><strong>{noteTitle(job.note_id)||'Anotação'}</strong><p className={'small prod-job-status '+job.status}>{jobLabel(job,generation.demo)}</p>{job.error_message&&<p className="muted small">{job.error_message}</p>}</div>{job.status==='failed'&&<button className="ghost" disabled={generationBusy} onClick={()=>enqueue(job.note_id)}>Tentar novamente</button>}</div>)}</section>}
         <form className="card" onSubmit={salvar} style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '.6rem' }}>
           <h2>Criar pergunta</h2>
           {noteSelect(form.note_id, (v) => setForm({ ...form, note_id: v }), 'Sem anotação')}

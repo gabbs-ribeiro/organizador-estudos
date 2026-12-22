@@ -1,6 +1,6 @@
 import { addDays, iso, today } from './util.js'
 
-export const DAILY = 5       // perguntas por dia, sempre
+export const DAILY = 5       // limite padrão; questões futuras são opcionais
 export const MAX_INTERVAL = 180
 
 const plus = (date, n) => iso(addDays(new Date(`${date}T12:00:00`), n))
@@ -23,14 +23,12 @@ export function nextState(q, correct, now = today()) {
 //     as mais atrasadas primeiro e, em empate, as que você já errou;
 //  2) se faltar para fechar 5, completa com uma pergunta de cada matéria, da matéria mais recente para trás
 //     (dando mais voltas se ainda faltar).
-// O que já foi respondido hoje conta na meta e não volta. Não existe "mais": são 5 por dia.
+// O que já foi respondido hoje conta na meta e não volta.
 export function dailySession(list, notes, now = today(), limit = DAILY) {
   const answered = list.filter((q) => q.last_answered === now).length
   const need = Math.max(0, limit - answered)
   const pool = list.filter((q) => q.last_answered !== now)
-  const scheduled = pool.filter((q) => q.next_review <= now)
-    .sort((a, b) => a.next_review.localeCompare(b.next_review) || b.misses - a.misses || stamp(b).localeCompare(stamp(a)))
-  const session = scheduled.slice(0, need)
+  const session = dueSession(list,now,limit).session
 
   if (session.length < need) {
     const noteOf = new Map(notes.map((n) => [n.id, n]))
@@ -59,7 +57,22 @@ export function dueSession(list, now = today(), limit = DAILY) {
   const answered = list.filter(q => q.last_answered === now).length
   const due = list.filter(q => q.last_answered !== now && q.next_review <= now)
     .sort((a,b) => a.next_review.localeCompare(b.next_review) || b.misses-a.misses || stamp(b).localeCompare(stamp(a)))
-  const session = due.slice(0, Math.max(0, limit-answered))
+  const need=Math.max(0,limit-answered)
+  if(!need||due.length<=need||limit<3)return {session:due.slice(0,need),answered,total:answered+Math.min(need,due.length),due:due.length}
+  const doneToday=list.filter(q=>q.last_answered===now)
+  const newQ=q=>(q.hits||0)+(q.misses||0)===0
+  const weak=q=>q.misses>0&&(q.interval_days===1||q.misses>(q.hits||0))
+  const session=[], used=new Set()
+  const push=q=>{if(q&&session.length<need&&!used.has(q)){session.push(q);used.add(q)}}
+  const take=pred=>due.find(q=>!used.has(q)&&pred(q))
+  // Reserve the oldest due item first; give recent learning a place without starving overdue questions.
+  push(due[0])
+  const newAlready=doneToday.some(q=>(q.hits||0)+(q.misses||0)===1)||session.some(newQ)
+  if(!newAlready)push(take(newQ))
+  const weakGoal=Math.max(1,Math.floor(limit*.4))
+  const weakBefore=doneToday.filter(q=>q.misses>0).length
+  while(session.length<need&&weakBefore+session.filter(weak).length<weakGoal){const q=take(weak);if(!q)break;push(q)}
+  for(const q of due)push(q)
   return { session, answered, total: answered+session.length, due:due.length }
 }
 

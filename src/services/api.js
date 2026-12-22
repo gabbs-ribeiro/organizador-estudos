@@ -1,4 +1,4 @@
-import { demoMode } from '../lib/demo'
+import { demoMode, demoGeneration } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data }
 export const tasks = {
@@ -63,16 +63,38 @@ export const quiz = {
   remove: (id) => supabase.from('quiz_questions').delete().eq('id', id).then(ok),
 }
 // Gera perguntas com IA pela função /api/gerar (a chave da IA fica só no servidor).
-export async function gerarPerguntas(title, text) {
+export async function gerarPerguntas(title, text, existing = []) {
   if (demoMode) throw new Error('A geração com IA está desativada na demonstração. Você pode criar perguntas manualmente.')
   const { data } = await supabase.auth.getSession()
   const r = await fetch('/api/gerar', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` },
-    body: JSON.stringify({ title, text }),
+    body: JSON.stringify({ title, text, existing }),
   })
   if (r.status === 404) throw new Error('A geração por IA só funciona no site publicado (Vercel), com a chave configurada.')
   const j = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(j.error || 'Não foi possível gerar as perguntas.')
   return j.questions
+}
+
+
+// Additive migration: if not installed, the manual generation path keeps working.
+const schemaMissing = e => ['42P01','PGRST205','PGRST204','PGRST202'].includes(e?.code)
+export const reviewGeneration = demoMode ? demoGeneration : {
+  async state(){
+    const [p,j] = await Promise.all([
+      supabase.from('review_generation_preferences').select('enabled').maybeSingle(),
+      supabase.from('review_generation_jobs').select('note_id,status,attempts,generated_count,error_message,next_attempt_at,updated_at').order('updated_at',{ascending:false})
+    ])
+    if(schemaMissing(p.error)||schemaMissing(j.error))return {available:false,enabled:false,jobs:[]}
+    if(p.error)throw Error(p.error.message)
+    if(j.error)throw Error(j.error.message)
+    return {available:true,enabled:p.data?.enabled??false,jobs:j.data||[]}
+  },
+  async setEnabled(enabled){
+    const {data,error}=await supabase.auth.getUser()
+    if(error||!data.user)throw Error('Faça login novamente.')
+    return supabase.from('review_generation_preferences').upsert({user_id:data.user.id,enabled},{onConflict:'user_id'}).then(ok)
+  },
+  enqueue:note_id=>supabase.rpc('enqueue_review_note',{p_note:note_id}).then(ok),
 }

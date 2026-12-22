@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { tasks, routines, goals } from '../services/api'
 import Viewer from '../components/Viewer'
 import RoutineEdit from '../components/RoutineEdit'
+import { dateObject, shiftDate, planningWeekOffset, taskFromPlan } from '../lib/planning'
+import { cleanMission, missionKey, missionMarker } from '../lib/quests'
 import { iso, today, weekStart, addDays, DIAS, TASK_CATS, STATUS, fmtMin, fmtDur } from '../lib/util'
 
 // Item compacto do dia: cor = matéria; preenchido = concluído, só contorno = ainda pendente.
@@ -16,25 +18,52 @@ const metaOf = (t) => [TASK_CATS[t.category] || t.category, `${fmtMin(t.est_minu
   t.paused_seconds > 0 ? `Pausado ${fmtDur(t.paused_seconds)}` : null].filter(Boolean).join(' · ')
 
 export default function Week() {
-  const [off, setOff] = useState(0), [list, setList] = useState([]), [logs, setLogs] = useState([]), [rt, setRt] = useState([]), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [view, setView] = useState(null), [editing, setEditing] = useState(null)
+  const [selected,setSelected]=useState(today())
+  const off=planningWeekOffset(selected)
+  const [list, setList] = useState([]), [logs, setLogs] = useState([]), [rt, setRt] = useState([]), [err, setErr] = useState(''), [msg, setMsg] = useState(''), [view, setView] = useState(null), [editing, setEditing] = useState(null)
   const start = addDays(weekStart(), off * 7)
-  const gridRef = useRef(null)
+  const [showForm,setShowForm]=useState(false),[editingTask,setEditingTask]=useState(null),[saving,setSaving]=useState(false)
+  const [form,setForm]=useState({title:'',category:'logica',minutes:30,time:'',description:''})
+  const gridRef = useRef(null), loadSequence=useRef(0)
+  const chooseDay=date=>{if(saving||!date||!Number.isFinite(Date.parse(date)))return;setSelected(date);setEditingTask(null);setShowForm(false);setMsg('')}
+  const goWeek=amount=>chooseDay(shiftDate(selected,amount*7))
+  const blankForm=()=>({title:'',category:'logica',minutes:30,time:'',description:''})
+  const openNew=()=>{setEditingTask(null);setForm(blankForm());setShowForm(true)}
+  const openEdit=t=>{setEditingTask(t);setForm({title:t.title,category:t.category,minutes:t.est_minutes,time:t.start_time?.slice(0,5)||'',description:cleanMission(t.description)});setShowForm(true)}
   useEffect(() => { // no celular, abre já com o dia de hoje centralizado
-    const g = gridRef.current, now = g?.querySelector('.wd.now')
+    const g = gridRef.current, now = g?.querySelector('.wd.selected')
     if (g) g.scrollLeft = now ? Math.max(0, now.offsetLeft - (g.clientWidth - now.clientWidth) / 2) : 0
-  }, [off])
+  }, [off,selected])
   const load = useCallback(async () => {
+    const seq=++loadSequence.current
     try {
       const a = iso(start), b = iso(addDays(start, 6))
       const [t, l, r] = await Promise.all([tasks.range(a, b), goals.logs(a, b), routines.list()])
-      setList(t); setLogs(l); setRt(r); setErr('')
-    } catch (e) { setErr(e.message) }
+      if(seq===loadSequence.current){setList(t); setLogs(l); setRt(r); setErr('')}
+    } catch (e) { if(seq===loadSequence.current)setErr(e.message) }
   }, [off]) // eslint-disable-line
   useEffect(() => { load() }, [load])
   async function add(e) {
-    e.preventDefault(); const f = new FormData(e.target)
-    if (!f.get('title').trim()) return setErr('Informe um título.')
-    try { await tasks.add({ title: f.get('title').trim(), task_date: f.get('date'), category: f.get('category'), est_minutes: +f.get('min') || 0, description: f.get('desc') || null }); e.target.reset(); setMsg('Tarefa adicionada.'); load() } catch (x) { setErr(x.message) }
+    e.preventDefault();if(saving)return
+    setSaving(true);setErr('');setMsg('')
+    try{
+      const row=taskFromPlan(form,selected)
+      if(editingTask){
+        const key=missionKey(editingTask.description)
+        if(key)row.description=[row.description,missionMarker(key)].filter(Boolean).join('\n')
+        await tasks.update(editingTask.id,row)
+      }else await tasks.add(row)
+      setForm(blankForm());setShowForm(false);setEditingTask(null);setMsg(editingTask?'Tarefa atualizada.':'Tarefa planejada para '+dateObject(selected).toLocaleDateString('pt-BR')+'.');await load()
+    }catch(e){setErr(e.message)}finally{setSaving(false)}
+  }
+  async function removeTask(t){
+    if(!window.confirm('Excluir a tarefa planejada "'+t.title+'"?'))return
+    setSaving(true);try{await tasks.remove(t.id);setMsg('Tarefa removida.');await load()}catch(e){setErr(e.message)}finally{setSaving(false)}
+  }
+  async function planRoutine(){
+    setSaving(true);setErr('')
+    try{await tasks.generateDays(weekStart(dateObject(selected)),iso,selected);await load();setMsg('Rotina deste dia aplicada. Tarefas existentes foram preservadas.')}
+    catch(e){setErr(e.message)}finally{setSaving(false)}
   }
   async function delRt(r) { if (window.confirm(`Remover "${r.title}" da rotina? Tarefas já geradas continuam.`)) try { await routines.remove(r.id); load() } catch (x) { setErr(x.message) } }
   const catOpts = Object.entries(TASK_CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)
@@ -45,6 +74,11 @@ export default function Week() {
   const practiceMinutes = minutesOfLogs(logs)
   const totalMinutes = theoryMinutes + practiceMinutes
   const cats = [...new Set(weekTasks.map((t) => t.category))]
+  const dayTasks=list.filter(t=>t.task_date===selected&&t.status!=='nao_realizada')
+  const planMinutes=dayTasks.filter(t=>!['concluida','adiada'].includes(t.status)&&t.category!=='descanso').reduce((a,t)=>a+(t.est_minutes||0),0)
+  const dayLabel=dateObject(selected).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})
+  const detailOf=t=>setView({kind:'Tarefa',date:dayLabel,title:t.note_title||t.title,sub:t.title+' · '+STATUS[t.status],body:t.note_body,meta:metaOf(t),addSource:t.note_title||t.note_body?{type:'task',id:t.id,date:t.task_date,title:t.note_title||t.title,body:t.note_body}:null})
+  const selectField=(k,v)=>setForm(p=>({...p,[k]:v}))
   return (
     <>
       <div className="wk">
@@ -60,10 +94,25 @@ export default function Week() {
             <article className="study-stat study-practice"><span className="muted small">Tempo de prática</span><strong>{fmtMin(practiceMinutes)}</strong><span className="muted small">Metas concluídas</span></article>
           </section>
           <nav className="wk-nav" aria-label="Trocar de semana">
-            <button className="ghost" onClick={() => setOff(off - 1)}>‹ Anterior</button>
-            <button className="ghost" onClick={() => setOff(off + 1)}>Próxima ›</button>
+            <button className="ghost" onClick={() => goWeek(-1)}>‹ Anterior</button><button className="ghost" onClick={()=>chooseDay(today())}>Atual</button>
+            <button className="ghost" onClick={() => goWeek(1)}>Próxima ›</button>
           </nav>
         </div>
+        <section className="card prod-day-picker" aria-label="Selecionar dia para planejar">
+          <div className="row between wrap"><div><h2>Planeje seu dia</h2><p className="muted small">Selecione uma data ou toque em um dia do mural.</p></div><div className="row"><button className="ghost" aria-label="Dia anterior" onClick={()=>chooseDay(shiftDate(selected,-1))}>‹</button><input type="date" aria-label="Dia do planejamento" value={selected} onChange={e=>chooseDay(e.target.value)}/><button className="ghost" aria-label="Dia seguinte" onClick={()=>chooseDay(shiftDate(selected,1))}>›</button></div></div>
+          <div className="row wrap prod-day-shortcuts">{[0,1,2].map((n)=><button key={n} className={selected===shiftDate(today(),n)?'primary':'ghost'} onClick={()=>chooseDay(shiftDate(today(),n))}>{['Hoje','Amanhã','Depois de amanhã'][n]}</button>)}</div>
+          <div className="prod-day-summary"><div><strong>{dayLabel}</strong><p className="muted small">{dayTasks.length} tarefa(s) · {fmtMin(planMinutes)} previstas em aberto</p></div><div className="row wrap"><button className="ghost" disabled={saving} onClick={planRoutine}>Aplicar rotina</button><button className="primary" disabled={saving} onClick={openNew}>+ Nova tarefa</button></div></div>
+          {showForm&&<form className="prod-plan-form" onSubmit={add}>
+            <h3>{editingTask?'Editar tarefa':'Nova tarefa para '+dateObject(selected).toLocaleDateString('pt-BR')}</h3>
+            <label className="prod-plan-wide">Título<input required autoFocus value={form.title} onChange={e=>selectField('title',e.target.value)} placeholder="Ex.: praticar SQL"/></label>
+            <label>Matéria<select value={form.category} onChange={e=>selectField('category',e.target.value)}>{catOpts}</select></label>
+            <label>Duração (min)<input required type="number" min="0" max="1440" value={form.minutes} onChange={e=>selectField('minutes',e.target.value)}/></label>
+            <label>Horário (opcional)<input type="time" value={form.time} onChange={e=>selectField('time',e.target.value)}/></label>
+            <label className="prod-plan-wide">Descrição (opcional)<textarea rows={2} value={form.description} onChange={e=>selectField('description',e.target.value)} placeholder="O que quero aprender ou entregar?"/></label>
+            <div className="row prod-plan-wide"><button className="primary" disabled={saving}>{saving?'Salvando…':'Salvar tarefa'}</button><button type="button" className="ghost" onClick={()=>{setShowForm(false);setEditingTask(null)}}>Cancelar</button></div>
+          </form>}
+          {dayTasks.length===0?<p className="muted small prod-no-tasks">Nenhuma tarefa registrada neste dia.</p>:<div className="prod-day-list">{dayTasks.map(t=><article className="prod-day-task" key={t.id}><div><strong>{t.title}</strong><p className="small muted">{t.start_time?t.start_time.slice(0,5)+' · ':''}{TASK_CATS[t.category]||t.category} · {fmtMin(t.est_minutes)} · {STATUS[t.status]}</p>{cleanMission(t.description)&&<p className="small muted">{cleanMission(t.description)}</p>}</div><div className="row wrap"><button className="ghost" onClick={()=>detailOf(t)}>Ver</button>{t.status==='pendente'&&<><button className="ghost" disabled={saving} onClick={()=>openEdit(t)}>Editar</button><button className="ghost" disabled={saving} onClick={()=>removeTask(t)}>Excluir</button></>}</div></article>)}</div>}
+        </section>
         {(cats.length > 0 || logs.length > 0) && <div className="wk-legend" aria-label="Legenda de cores">
           {cats.map((c) => <span key={c} className={`wk-chip c-${c}`}><i />{TASK_CATS[c] || c}</span>)}
           {logs.length > 0 && <span className="wk-chip c-pratica"><i />Prática</span>}
@@ -76,10 +125,9 @@ export default function Week() {
             const theory = minutesOfTasks(visibleTasks.filter(t=>t.category!=='descanso')), practice = minutesOfLogs(dl), total = theory + practice
             const mon = day.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
             return (
-              <section key={i} className={`wd${date === today() ? ' now' : ''}`} aria-label={`${label}: ${fmtMin(total)} de estudo`}>
-                <div className="wd-head"><span className="wd-name">{n.slice(0, 3)}</span>{visibleTasks.length > 0 && <span className="pill" title="Tarefas concluídas">{nDone}/{visibleTasks.length}</span>}</div>
-                <div className="wd-date">{date.slice(8)}<small>{mon}</small></div>
-                <div className={`wd-hours${total === 0 ? ' zero' : ''}`}><strong>{fmtMin(total)}</strong><span>estudadas</span></div>
+              <section key={i} className={`wd${date === today() ? ' now' : ''}${date===selected?' selected':''}`} aria-label={`${label}: ${fmtMin(total)} de estudo`}>
+                <button className="prod-wd-select" aria-label={'Selecionar '+label} aria-pressed={date===selected} onClick={()=>chooseDay(date)}><span className="wd-head"><span className="wd-name">{n.slice(0, 3)}</span>{visibleTasks.length>0&&<span className="pill" title="Tarefas concluídas">{nDone}/{visibleTasks.length}</span>}</span><span className="wd-date">{date.slice(8)}<small>{mon}</small></span></button>
+                <div className={`wd-hours${total === 0 ? ' zero' : ''}`}><strong>{fmtMin(date>today()?visibleTasks.filter(t=>!['concluida','adiada'].includes(t.status)&&t.category!=='descanso').reduce((a,t)=>a+(t.est_minutes||0),0):total)}</strong><span>{date>today()?'planejadas':'estudadas'}</span></div>{date===today()&&<p className="prod-planned-min small">{fmtMin(visibleTasks.filter(t=>!['concluida','adiada'].includes(t.status)&&t.category!=='descanso').reduce((a,t)=>a+(t.est_minutes||0),0))} previstas</p>}
                 <div className="wd-split" role="img" aria-label={`Atividades ${fmtMin(theory)}, prática ${fmtMin(practice)}`}>
                   {total > 0 && <><i className="t" style={{ width: `${(theory / total) * 100}%` }} /><i className="p" style={{ width: `${(practice / total) * 100}%` }} /></>}
                 </div>
@@ -97,10 +145,7 @@ export default function Week() {
       </div>
       {view && <Viewer v={view} onClose={() => setView(null)} />}
       {editing && <RoutineEdit r={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load() }} onError={setErr} />}
-      <details className="manage"><summary>Gerenciar tarefas e rotina padrão</summary>
-        <h2>Nova tarefa</h2>
-        <form className="form" onSubmit={add}><input name="title" placeholder="Título" required /><input name="date" type="date" defaultValue={iso(start)} required />
-          <select name="category">{catOpts}</select><input name="min" type="number" min="0" placeholder="Minutos" defaultValue="30" /><input name="desc" placeholder="Descrição (opcional)" /><button className="primary">Adicionar tarefa</button></form>
+      <details className="manage"><summary>Gerenciar rotina padrão</summary>
         <h2>Rotina padrão</h2><p className="muted small">Modelo dos próximos dias. Ao editar, você escolhe se vale também para as tarefas pendentes já geradas.</p>
         <ul className="list">{rt.map((r) => <li key={r.id} className="task"><div><b>{DIAS[r.weekday]}: {r.title}</b><span className="muted">{r.start_time ? ` · ${r.start_time.slice(0, 5)}` : ''} · {r.minutes} min</span>{r.description && <p className="muted small">{r.description}</p>}</div>
           <div className="row"><button className="ghost" onClick={() => setEditing(r)}>Editar</button><button className="ghost" onClick={() => delRt(r)}>Remover</button></div></li>)}</ul>

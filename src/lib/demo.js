@@ -56,6 +56,7 @@ class Query {
   execute(){
     const data=db();const table=data[this.table];if(!table)throw Error('Tabela de demonstração não implementada.')
     const matches=r=>this.filters.every(f=>f(r));let result
+    const oldBodies=this.table==='notebook_notes'?new Map(table.map(n=>[n.id,contentKey(n.body)])):null
     if(this.op==='insert'||this.op==='upsert'){
       result=this.rows.map(r=>{
         const keys=(this.opts?.onConflict||'').split(',').filter(k=>k!=='user_id'&&k)
@@ -76,8 +77,39 @@ class Query {
       result=result.slice(0,this.n)
       if(this.table==='goal_logs')result=result.map(l=>({...l,study_goals:{title:data.study_goals.find(g=>g.id===l.goal_id)?.title}}))
     }
-    if(this.op!=='select')persist()
+    if(this.op!=='select'){
+      if(oldBodies&&this.op!=='delete'&&(data.review_generation_enabled??true)){
+        for(const note of result)if(!oldBodies.has(note.id)||oldBodies.get(note.id)!==contentKey(note.body))demoEnqueue(note)
+      }
+      persist()
+    }
     return {data:structuredClone(this.one?(result[0]||null):result),error:null}
   }
 }
 export const demoClient={from:table=>new Query(table),rpc:()=>Promise.resolve({data:null,error:null})}
+
+// Queue demonstration: simulated processing only, no Gemini calls and no fake educational questions.
+const contentKey = txt => String(txt||'').trim().replace(/\s+/g,' ')
+function demoEnqueue(note, force=false){
+  const data=db();data.review_generation_jobs??=[]
+  const current=data.review_generation_jobs.find(j=>j.note_id===note.id), key=contentKey(note.body)
+  if(current&&current.content_hash===key&&!(force&&['failed','skipped'].includes(current.status)))return current
+  const row={note_id:note.id,content_hash:key,status:key.length<40?'skipped':'pending',attempts:0,generated_count:0,updated_at:stamp(),queued_at:Date.now()}
+  if(current)Object.assign(current,row);else data.review_generation_jobs.push(row)
+  persist();return current||row
+}
+function demoQueueState(){
+  const data=db();data.review_generation_jobs??=[];data.review_generation_enabled??=true
+  data.review_generation_jobs=data.review_generation_jobs.filter(j=>data.notebook_notes.some(n=>n.id===j.note_id))
+  for(const j of data.review_generation_jobs){
+    if(j.status==='pending'&&Date.now()-j.queued_at>2500){j.status='processing';j.updated_at=stamp()}
+    if(j.status==='processing'&&Date.now()-j.queued_at>6000){j.status='completed';j.updated_at=stamp()}
+  }
+  persist()
+  return {available:true,enabled:data.review_generation_enabled,jobs:structuredClone(data.review_generation_jobs),demo:true}
+}
+export const demoGeneration={
+  state:async()=>demoQueueState(),
+  setEnabled:async enabled=>{db().review_generation_enabled=enabled;persist()},
+  enqueue:async id=>{const note=db().notebook_notes.find(n=>n.id===id);if(!note)throw Error('Anotação não encontrada.');return demoEnqueue(note,true)}
+}
