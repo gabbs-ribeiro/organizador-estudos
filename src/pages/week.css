@@ -20,10 +20,10 @@
 .week-day:hover:not(:disabled) {background:#1e1e1e;border-color:#4b4b4b}
 .week-day.selected {border-color:#709fe3;background:radial-gradient(ellipse at top left,#23324a,#151d29 75%);box-shadow:inset 0 0 0 1px #709fe355}
 .week-day.selected:hover:not(:disabled) {background:#20304a;border-color:#a2c5ff}
-.week-day.today:not(.selected) {border-color:#435673}
+.week-day.is-today:not(.selected) {border-color:#435673}
 .week-day-top {display:flex;align-items:center;justify-content:space-between;font-size:.76rem;color:var(--mut);font-weight:550}
 .week-day-top i,.week-calendar-key i {width:7px;height:7px;border-radius:50%;background:#8eb9ff;flex:none}
-.week-day.today .week-day-top,.week-day.selected .week-day-top {color:#a5c8ff}
+.week-day.is-today .week-day-top,.week-day.selected .week-day-top {color:#a5c8ff}
 .week-day-number {font-size:1.85rem;line-height:1.2;font-weight:620;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .week-day.selected .week-day-number {color:#d0e2ff}
 .week-day-hours {font-size:.84rem;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:#d9d9d9}

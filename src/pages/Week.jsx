@@ -142,7 +142,7 @@ export default function Week({active=true}) {
         {days.map(d=>{
           const future=d.date>currentDay, isToday=d.date===currentDay, chosen=d.date===selected
           const amount=future?d.remainingMinutes:d.recordedMinutes
-          return <button key={d.date} className={`week-day${chosen?' selected':''}${isToday?' today':''}${future?' future':''}`} disabled={saving} onClick={()=>chooseDay(d.date)} aria-pressed={chosen} aria-current={isToday?'date':undefined} aria-label={`Selecionar ${fullDate(d.date)}${ready?`, ${d.completed.length} de ${d.tasks.length} tarefas concluídas, ${fmtMin(amount)} ${future?'em aberto':'registradas'}`:''}`}>
+          return <button key={d.date} className={`week-day${chosen?' selected':''}${isToday?' is-today':''}${future?' future':''}`} disabled={saving} onClick={()=>chooseDay(d.date)} aria-pressed={chosen} aria-current={isToday?'date':undefined} aria-label={`Selecionar ${fullDate(d.date)}${ready?`, ${d.completed.length} de ${d.tasks.length} tarefas concluídas, ${fmtMin(amount)} ${future?'em aberto':'registradas'}`:''}`}>
             <span className="week-day-top"><span>{d.name.slice(0,3)}</span>{isToday&&<i title="Hoje"/>}</span>
             <strong className="week-day-number">{d.date.slice(8)}</strong>
             <span className="week-day-hours">{ready&&amount?fmtMin(amount):'—'}<small>{ready&&amount?(future?' prev.':' real'):''}</small></span>
