@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { STATUS, TASK_CATS, fmtMin, fmtDur, iso } from '../lib/util'
 import { tasks, notebook } from '../services/api'
+import { cleanMission, missionKey } from '../lib/quests'
 import NoteForm from './NoteForm'
 
 const secsSince = (d) => (d ? Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 1000)) : 0)
@@ -64,7 +65,7 @@ export default function TaskItem({ t, onChange, onError, big }) {
   useEffect(() => { const i = setInterval(() => tick((n) => n + 1), running || paused ? 1000 : 30000); return () => clearInterval(i) }, [running, paused])
   // faixa de horário no começo da descrição (ex.: 19h30–21h45): verde, ou vermelha se já passou do início sem iniciar
   const m = (t.description || '').match(/^\d{1,2}h\d{2}\s*[–-]\s*\d{1,2}h\d{2}/)
-  const rest = m ? t.description.slice(m[0].length).replace(/^\s*·\s*/, '') : t.description
+  const rest = cleanMission(m ? t.description.slice(m[0].length).replace(/^\s*·\s*/, '') : t.description)
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes()
   const [sh, sm] = (t.start_time || '').split(':').map(Number)
   const started = Boolean(t.start_time) && (t.task_date < iso(now) || (t.task_date === iso(now) && nowMin >= sh * 60 + sm))
@@ -74,7 +75,7 @@ export default function TaskItem({ t, onChange, onError, big }) {
   const title = { start: 'Iniciar esta atividade?', finish: 'Finalizar esta atividade?', note: 'Anotações da atividade' }[ask]
   return (
     <li className={`task st-${t.status}${big ? ' big' : ''}`}>
-      <div><b>{t.title}</b> <span className="pill">{STATUS[t.status]}</span>
+      <div><b>{t.title}</b> <span className="pill">{STATUS[t.status]}</span>{missionKey(t.description)&&<span className="pill prod-linked">Roadmap</span>}
         <div className="muted">{t.start_time && `${t.start_time.slice(0, 5)} · `}{TASK_CATS[t.category] || t.category} · {fmtMin(t.est_minutes)} previstos{t.actual_minutes != null && !activeTimer && ` · ${fmtMin(t.actual_minutes)} reais`}</div>
         {activeTimer && <p className="small muted">Em atividade {fmtDur(w)} · Pausado {fmtDur(p)}</p>}
         {t.description && <p className="muted small">{m && <span className={`tm ${late ? 'late' : 'on'}`}>{m[0]}</span>}{m && rest ? ' · ' : ''}{rest}</p>}

@@ -22,3 +22,12 @@ Para uma instalação existente, execute novamente `supabase/schema.sql` no SQL 
 
 ## Segurança
 RLS ligado em todas as tabelas: cada usuário só acessa linhas com `user_id = auth.uid()`.
+
+## Prévia de produtividade
+A branch `produtividade-2-0` mantém as tabelas existentes do Supabase, sem migração. 
+Abra o endereço de preview com `?demo=1` para testar com dados fictícios locais, sem autenticação ou chamadas ao Supabase/Gemini. 
+Para rodar localmente: `npm ci && npm run dev` e abra o endereço mostrado com `?demo=1`.
+A geração de perguntas por IA continua disponível na sessão autenticada do deploy configurado.
+As missões antigas mantêm suas chaves de progresso; conquistas externas ficam separadas da pontuação. Sessões criadas pelo roadmap incluem uma referência na descrição; concluir a sessão não valida automaticamente a habilidade.
+A revisão respeita as datas previstas, com opção de completar a sessão com treino antecipado sem postergar questões acertadas.
+Testes de lógica: `node --test tests/productivity.test.js`.

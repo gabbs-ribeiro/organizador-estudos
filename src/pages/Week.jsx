@@ -40,7 +40,7 @@ export default function Week() {
   const catOpts = Object.entries(TASK_CATS).map(([k, v]) => <option key={k} value={k}>{v}</option>)
   const minutesOfTasks = (items) => items.reduce((sum, task) => sum + (task.actual_minutes || 0), 0)
   const minutesOfLogs = (items) => items.reduce((sum, log) => sum + (log.actual_minutes || 0), 0)
-  const weekTasks = list.filter((task) => task.status !== 'nao_realizada')
+  const weekTasks = list.filter((task) => task.status !== 'nao_realizada' && task.category !== 'descanso')
   const theoryMinutes = minutesOfTasks(weekTasks)
   const practiceMinutes = minutesOfLogs(logs)
   const totalMinutes = theoryMinutes + practiceMinutes
@@ -56,7 +56,7 @@ export default function Week() {
         <div className="wk-top">
           <section className="study-summary" aria-label="Tempo de estudo da semana selecionada">
             <article className="study-stat study-total"><span className="muted small">Tempo de estudo</span><strong>{fmtMin(totalMinutes)}</strong><span className="muted small">Semana selecionada</span></article>
-            <article className="study-stat"><span className="muted small">Estudo teórico</span><strong>{fmtMin(theoryMinutes)}</strong><span className="muted small">Tarefas registradas</span></article>
+            <article className="study-stat"><span className="muted small">Atividades registradas</span><strong>{fmtMin(theoryMinutes)}</strong><span className="muted small">Tempo das tarefas</span></article>
             <article className="study-stat study-practice"><span className="muted small">Tempo de prática</span><strong>{fmtMin(practiceMinutes)}</strong><span className="muted small">Metas concluídas</span></article>
           </section>
           <nav className="wk-nav" aria-label="Trocar de semana">
@@ -73,17 +73,17 @@ export default function Week() {
             const day = addDays(start, i), date = iso(day), dt = list.filter((t) => t.task_date === date), dl = logs.filter((l) => l.log_date === date)
             const visibleTasks = dt.filter((t) => t.status !== 'nao_realizada')
             const nDone = visibleTasks.filter((t) => t.status === 'concluida').length, label = `${n}, ${date.split('-').reverse().join('/')}`
-            const theory = minutesOfTasks(visibleTasks), practice = minutesOfLogs(dl), total = theory + practice
+            const theory = minutesOfTasks(visibleTasks.filter(t=>t.category!=='descanso')), practice = minutesOfLogs(dl), total = theory + practice
             const mon = day.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
             return (
               <section key={i} className={`wd${date === today() ? ' now' : ''}`} aria-label={`${label}: ${fmtMin(total)} de estudo`}>
                 <div className="wd-head"><span className="wd-name">{n.slice(0, 3)}</span>{visibleTasks.length > 0 && <span className="pill" title="Tarefas concluídas">{nDone}/{visibleTasks.length}</span>}</div>
                 <div className="wd-date">{date.slice(8)}<small>{mon}</small></div>
                 <div className={`wd-hours${total === 0 ? ' zero' : ''}`}><strong>{fmtMin(total)}</strong><span>estudadas</span></div>
-                <div className="wd-split" role="img" aria-label={`Teórico ${fmtMin(theory)}, prática ${fmtMin(practice)}`}>
+                <div className="wd-split" role="img" aria-label={`Atividades ${fmtMin(theory)}, prática ${fmtMin(practice)}`}>
                   {total > 0 && <><i className="t" style={{ width: `${(theory / total) * 100}%` }} /><i className="p" style={{ width: `${(practice / total) * 100}%` }} /></>}
                 </div>
-                {total > 0 && <div className="wd-legend"><span><i className="t" />{fmtMin(theory)} teoria</span><span><i className="p" />{fmtMin(practice)} prática</span></div>}
+                {total > 0 && <div className="wd-legend"><span><i className="t" />{fmtMin(theory)} atividades</span><span><i className="p" />{fmtMin(practice)} prática</span></div>}
                 {visibleTasks.length + dl.length === 0 ? <p className="wd-empty">Sem registros</p> : <ul className="wd-list">
                   {visibleTasks.map((t) => <Item key={t.id} cls={`c-${t.category}`} done={t.status === 'concluida'} title={t.note_title || t.title}
                     meta={`${TASK_CATS[t.category] || t.category} · ${t.actual_minutes != null ? fmtMin(t.actual_minutes) : `${fmtMin(t.est_minutes)} prev.`}${t.status !== 'concluida' && t.status !== 'pendente' ? ` · ${STATUS[t.status]}` : ''}`}

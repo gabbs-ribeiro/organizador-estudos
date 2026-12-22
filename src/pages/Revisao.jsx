@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notebook, quiz, gerarPerguntas } from '../services/api'
-import { dailySession, nextState } from '../lib/quiz'
+import { dueSession, dailySession, reviewPatch } from '../lib/quiz'
 import { today } from '../lib/util'
 
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
@@ -8,7 +8,10 @@ const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0
 
 export default function Revisao() {
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
+  const [limit, setLimit] = useState(5)
+  const [extra,setExtra] = useState(false)
   const [mode, setMode] = useState('estudar'), [picked, setPicked] = useState(null)
+  const [search, setSearch] = useState('')
   const [noteId, setNoteId] = useState(''), [busy, setBusy] = useState(false), [form, setForm] = useState(EMPTY)
 
   const load = useCallback(async () => {
@@ -23,15 +26,17 @@ export default function Revisao() {
   const stamp = (n) => n.updated_at || n.created_at || ''
   const latest = notes.reduce((m, n) => (!m || stamp(n) > stamp(m) ? n : m), null)
   const chosen = noteId || latest?.id || ''
-  const { session, answered, total } = dailySession(qs, notes)
+  const scheduled = dueSession(qs, today(), limit)
+  const { session, answered, total } = extra ? dailySession(qs, notes, today(), limit) : scheduled
+  const due = scheduled.due
   const current = picked ? picked.q : session[0]
 
   const answer = async (i) => {
-    if (picked) return
-    const q = session[0], ok = i === q.correct, patch = nextState(q, ok)
-    setPicked({ q, i, ok, days: patch.interval_days })
-    try { const saved = await quiz.update(q.id, patch); setQs((l) => l.map((x) => (x.id === q.id ? saved : x))) }
-    catch (e) { setErr(e.message) }
+    if (picked || busy || !session.length) return
+    const q = session[0], ok = i === q.correct, patch = reviewPatch(q, ok)
+    setBusy(true); setErr('')
+    try { const saved = await quiz.update(q.id, patch); setQs((l) => l.map((x) => (x.id === q.id ? saved : x))); setPicked({ q, i, ok, days: patch.interval_days, early: q.next_review > today() && ok }) }
+    catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const guard = async (fn) => { setErr(''); try { await fn(); await load() } catch (e) { setErr(e.message) } }
   const gerar = () => guard(async () => {
@@ -64,25 +69,26 @@ export default function Revisao() {
           <button className={mode === 'perguntas' ? 'primary' : 'ghost'} onClick={() => setMode('perguntas')}>Perguntas</button></div></div>
       {err && <p role="alert" className="err">{err}</p>}
 
+      {mode === 'estudar' && <section className="card prod-review-overview"><div><span className="muted small">Respondidas hoje</span><strong>{answered}</strong></div><div><span className="muted small">Revisões previstas</span><strong>{due}</strong></div><div><label className="muted small" htmlFor="review-limit">Limite desta sessão</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div><label className="prod-check prod-review-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label></section>}
       {mode === 'estudar' && (current ? (
         <section className="card">
           <p className="muted small">{picked ? answered : answered + 1} de {total} hoje{noteTitle(current.note_id) ? ` · ${noteTitle(current.note_id)}` : ''}</p>
-          <h2>{current.question}</h2>
+          {current.next_review > today() && <p className="small muted">Treino antecipado · não adia a revisão prevista</p>}<h2>{current.question}</h2>
           <div className="rv-opts">
             {current.options.map((o, i) => {
               const cls = picked ? (i === current.correct ? ' good' : i === picked.i ? ' bad' : '') : ''
-              return <button key={i} className={`rv-opt${cls}`} disabled={!!picked} onClick={() => answer(i)}>{o}</button>
+              return <button key={i} className={`rv-opt${cls}`} disabled={!!picked || busy} onClick={() => answer(i)}>{o}</button>
             })}
           </div>
           {picked && <>
-            <p className={picked.ok ? 'ok' : 'err'} role="status" style={{ marginTop: '.9rem' }}>{picked.ok ? `Acertou. Volta em ${picked.days} dias.` : 'Errou. Volta amanhã.'}</p>
+            <p className={picked.ok ? 'ok' : 'err'} role="status" style={{ marginTop: '.9rem' }}>{picked.ok ? (picked.early ? 'Acertou. A revisão prevista foi mantida.' : `Acertou. Volta em ${picked.days} dias.`) : 'Errou. Volta amanhã.'}</p>
             {current.explanation && <div className="rv-exp"><b>Explicação</b><p>{current.explanation}</p></div>}
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: '.8rem' }}><button className="primary" autoFocus onClick={() => setPicked(null)}>Próxima</button></div></>}
         </section>
       ) : (
         <section className="card">
           {qs.length === 0 ? <p className="empty">Você ainda não tem perguntas. Abra “Perguntas” para criar ou gerar com IA a partir do Caderno.</p>
-            : answered > 0 ? <><h2>Meta do dia cumprida</h2><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. Amanhã tem mais: o que você errar volta no dia previsto.</p></>
+            : answered > 0 ? <><h2>Sessão concluída</h2><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. {due > 0 ? 'Ainda há questões previstas; aumente o limite se quiser continuar.' : 'Você revisou tudo que estava previsto. As questões voltam na data certa.'}</p></>
             : <p className="empty">Nenhuma pergunta vence hoje. Volte amanhã.</p>}
         </section>))}
 
@@ -105,8 +111,8 @@ export default function Revisao() {
           <textarea rows={2} value={form.explanation} onChange={(e) => setForm({ ...form, explanation: e.target.value })} placeholder="Explicação (opcional): aparece depois de responder" aria-label="Explicação" />
           <button className="primary" style={{ alignSelf: 'flex-start' }}>Salvar pergunta</button>
         </form>
-        <h2 style={{ marginTop: '1.4rem' }}>Suas perguntas ({qs.length})</h2>
-        {qs.length === 0 ? <p className="empty">Nenhuma ainda.</p> : qs.map((q) => (
+        <h2 style={{ marginTop: '1.4rem' }}>Suas perguntas ({qs.length})</h2><input type="search" aria-label="Buscar questões" placeholder="Buscar questão ou anotação" value={search} onChange={e=>setSearch(e.target.value)} />
+        {qs.length === 0 ? <p className="empty">Nenhuma ainda.</p> : qs.filter(q=>[q.question,noteTitle(q.note_id)].join(" ").toLowerCase().includes(search.toLowerCase())).map((q) => (
           <div key={q.id} className="rv-q">
             <div><b>{q.question}</b>
               <p className="muted small">{noteTitle(q.note_id) || 'Sem anotação'} · próxima em {dmy(q.next_review)} · intervalo {q.interval_days} d · {q.hits} acertos, {q.misses} erros</p></div>

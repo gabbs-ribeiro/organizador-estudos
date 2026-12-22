@@ -1,4 +1,4 @@
-import { addDays, iso, today } from './util'
+import { addDays, iso, today } from './util.js'
 
 export const DAILY = 5       // perguntas por dia, sempre
 export const MAX_INTERVAL = 180
@@ -24,9 +24,9 @@ export function nextState(q, correct, now = today()) {
 //  2) se faltar para fechar 5, completa com uma pergunta de cada matéria, da matéria mais recente para trás
 //     (dando mais voltas se ainda faltar).
 // O que já foi respondido hoje conta na meta e não volta. Não existe "mais": são 5 por dia.
-export function dailySession(list, notes, now = today()) {
+export function dailySession(list, notes, now = today(), limit = DAILY) {
   const answered = list.filter((q) => q.last_answered === now).length
-  const need = Math.max(0, DAILY - answered)
+  const need = Math.max(0, limit - answered)
   const pool = list.filter((q) => q.last_answered !== now)
   const scheduled = pool.filter((q) => q.next_review <= now)
     .sort((a, b) => a.next_review.localeCompare(b.next_review) || b.misses - a.misses || stamp(b).localeCompare(stamp(a)))
@@ -52,4 +52,23 @@ export function dailySession(list, notes, now = today()) {
     }
   }
   return { session, answered, total: answered + session.length }
+}
+
+// As questões futuras ficam fora da fila principal. A meta padrão é um limite, não uma dívida.
+export function dueSession(list, now = today(), limit = DAILY) {
+  const answered = list.filter(q => q.last_answered === now).length
+  const due = list.filter(q => q.last_answered !== now && q.next_review <= now)
+    .sort((a,b) => a.next_review.localeCompare(b.next_review) || b.misses-a.misses || stamp(b).localeCompare(stamp(a)))
+  const session = due.slice(0, Math.max(0, limit-answered))
+  return { session, answered, total: answered+session.length, due:due.length }
+}
+
+// Treino antecipado pode registrar o acerto sem adiar a revisão que já estava agendada.
+export function reviewPatch(q, correct, now = today()) {
+  const patch = nextState(q, correct, now)
+  if (correct && q.next_review > now) {
+    patch.interval_days = q.interval_days
+    patch.next_review = q.next_review
+  }
+  return patch
 }

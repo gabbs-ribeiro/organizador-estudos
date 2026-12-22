@@ -1,3 +1,4 @@
+import { demoMode } from '../lib/demo'
 import { supabase } from '../lib/supabase'
 const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data }
 export const tasks = {
@@ -63,6 +64,7 @@ export const quiz = {
 }
 // Gera perguntas com IA pela função /api/gerar (a chave da IA fica só no servidor).
 export async function gerarPerguntas(title, text) {
+  if (demoMode) throw new Error('A geração com IA está desativada na demonstração. Você pode criar perguntas manualmente.')
   const { data } = await supabase.auth.getSession()
   const r = await fetch('/api/gerar', {
     method: 'POST',

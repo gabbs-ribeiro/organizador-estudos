@@ -12,6 +12,7 @@ const lastUpdate = (list) => list.reduce((m, n) => { const d = (n.updated_at || 
 export default function Notebook() {
   const [subs, setSubs] = useState([]), [notes, setNotes] = useState([]), [open, setOpen] = useState(null), [err, setErr] = useState('')
   const [loadingSubjects, setLoadingSubjects] = useState(true)
+  const [search,setSearch]=useState('')
   const [name, setName] = useState(''), [adding, setAdding] = useState(false), [screen, setScreen] = useState(null)
   const load = useCallback(async () => {
     setErr(''); setLoadingSubjects(true)
@@ -36,11 +37,11 @@ export default function Notebook() {
       <header className="pg-head">
         <div><span className="wk-eyebrow">{loadingSubjects ? 'Suas matérias' : `${plural(subs.length, 'matéria', 'matérias')} · ${plural(notes.length, 'anotação', 'anotações')}`}</span><h1>Caderno</h1></div>
       </header>
-      {err && <p role="alert" className="err">{err}</p>}
+      {err && <p role="alert" className="err">{err}</p>}<input className="prod-search" type="search" placeholder="Buscar matéria, anotação ou conteúdo…" aria-label="Buscar no caderno" value={search} onChange={e=>setSearch(e.target.value)}/>
       {loadingSubjects ? <p className="empty">Carregando matérias…</p> : subs.length === 0 ? <p className="empty">Nenhuma matéria ainda. Use o + abaixo para criar a primeira (ex.: Java, Algoritmos, Banco de dados).</p> :
         <div className="sj-grid">
-          {subs.map((s) => {
-            const list = notes.filter((n) => n.subject_id === s.id), isOpen = open === s.id, upd = lastUpdate(list)
+          {subs.filter(s=>!search.trim()||s.name.toLowerCase().includes(search.toLowerCase())||notes.some(n=>n.subject_id===s.id&&[n.title,n.body].join(" ").toLowerCase().includes(search.toLowerCase()))).map((s) => {
+            const allNotes=notes.filter(n=>n.subject_id===s.id); const list = notes.filter((n) => n.subject_id === s.id && (!search.trim()||[s.name,n.title,n.body].join(" ").toLowerCase().includes(search.toLowerCase()))), isOpen = open === s.id || !!search.trim(), upd = lastUpdate(list)
             return (
               <section key={s.id} className={`sj${isOpen ? ' open' : ''}`} style={{ '--c': subjectColor(subs, s.id) }}>
                 <button className="sj-top" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)}>
@@ -56,7 +57,7 @@ export default function Notebook() {
                     <button key={n.id} className="entry" onClick={() => setScreen({ note: n, subject: s })}><span className="et">{n.title}</span><span className="muted small">{SRC[n.source_type]} · {dmy(n.source_date || n.created_at.slice(0, 10))}</span></button>)}</div>}
                   <div className="sj-actions">
                     <button className="primary" onClick={() => setScreen({ note: { subject_id: s.id, title: '', body: null, body_html: null, source_type: 'manual' }, subject: s, editing: true })}>Nova anotação</button>
-                    <button className="ghost" onClick={() => delSub(s, list.length)}>Excluir matéria</button></div>
+                    <button className="ghost" onClick={() => delSub(s, allNotes.length)}>Excluir matéria</button></div>
                 </div>}
               </section>)
           })}
