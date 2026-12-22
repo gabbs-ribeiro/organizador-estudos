@@ -1,0 +1,200 @@
+/* Quiet, editorial surfaces. Accent color is reserved for interaction and real progress. */
+:root {
+  --bg:#0b0b0c;
+  --card:#121213;
+  --card2:#19191a;
+  --line:#2a2a2c;
+  --ink:#efefed;
+  --mut:#a1a1a1;
+  --ok:#81cba8;
+  --blue:#9ab7d3;
+  --pur:#a6a6b3;
+  --ac:#efefed;
+}
+.tone-blue,.tone-violet {--tone:#b0b0b4;--tone-fill:#909196}
+.tone-amber {--tone:#d1ad78;--tone-fill:#c4a36f}
+.tone-green {--tone:#81cba8;--tone-fill:#81cba8}
+.prod-shell {gap:2.6rem}
+.prod-nav {background:#0d0d0e;border-right-color:#242426}
+.prod-nav button {border-color:transparent}
+.prod-nav button.on {background:#1c1c1e;border-color:transparent;position:relative}
+.prod-nav button.on::before {content:"";position:absolute;left:0;top:24%;bottom:24%;width:2px;background:#e3e3e0;border-radius:4px}
+.prod-logo {background:#eaeae7;box-shadow:none}
+.prod-page {min-width:0}
+.prod-header {margin-bottom:1.75rem}
+.prod-header h1,.prod-header .hero-hi h2,.week-board-header h1,.pg-head h1 {font-weight:620;letter-spacing:-.055em}
+.prod-header .prod-kicker,.week-board-header p {color:#96969a}
+.metric-icon,.next-label .metric-icon {border:0;background:transparent;color:#97979c;border-radius:0;width:24px;height:24px}
+.next-label .metric-icon {width:22px;height:22px}
+.momentum-meter {height:5px;background:#29292b}
+.momentum-meter i {background:var(--tone-fill,#81cba8)}
+
+/* The home metrics read as a single panel, not a collection of identical widgets. */
+.momentum-stats.prod-stats {gap:0;background:#121213;border:1px solid var(--line);border-radius:18px;padding:.4rem 0;overflow:hidden}
+.momentum-stats .prod-stat {border:0;border-right:1px solid #28282a;border-radius:0;background:transparent;padding:1.08rem 1.2rem;gap:.48rem;box-shadow:none}
+.momentum-stats .prod-stat:last-child {border-right:0}
+.momentum-stats .metric-heading {min-height:26px;align-items:center;font-size:.78rem}
+.momentum-stats .prod-stat strong {font-size:clamp(1.65rem,2.7vw,2.2rem);font-weight:600}
+.momentum-stats .prod-stat .metric-context {font-weight:500;color:#aaaab0}
+.momentum-stats .prod-stat-button .metric-context {color:#dededc}
+.momentum-stats .prod-stat-button {transition:background 170ms ease;align-self:stretch}
+.momentum-stats .prod-stat-button:hover {background:#1b1b1d;border-color:#28282a}
+.momentum-stats .prod-stat-button:focus-visible {outline-offset:-4px}
+.momentum-stats .metric-complete .metric-icon {color:var(--ok)}
+.momentum-stats .metric-complete .metric-context {color:var(--ok)}
+.momentum-stats .metric-icon svg {width:18px;height:18px}
+.prod-next.tone-violet {border:1px solid #2c2c2e;border-radius:18px;background:linear-gradient(118deg,#19191a,#121213 66%);padding:1.2rem 1.25rem;box-shadow:none}
+.prod-next .next-label {color:#aaaab0}
+.prod-next h2 {font-size:1.4rem;font-weight:620;letter-spacing:-.04em}
+.prod-next.tone-violet .primary:not(:disabled) {background:#eaeae7;border-color:#eaeae7;color:#141414}
+.prod-next.tone-violet .primary:hover:not(:disabled) {background:#fff;border-color:#fff}
+.prod-next .ghost {background:transparent}
+.prod-agenda:not(.focus-agenda) {margin:1.65rem 0 1.2rem}
+.prod-agenda:not(.focus-agenda)>.list {gap:0;border-top:1px solid var(--line)}
+.prod-agenda:not(.focus-agenda)>.list>.task {border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:.95rem .2rem}
+.prod-agenda:not(.focus-agenda)>.list>.task.st-em_andamento {border-left:2px solid var(--ok);padding-left:.75rem}
+.prod-agenda:not(.focus-agenda)>.list>.task.st-pausada {border-left:2px solid #c4a36f;padding-left:.75rem}
+.prod-agenda .task.st-em_andamento .primary {background:#eaeae7;border-color:#eaeae7;color:#141414}
+.prod-agenda .task.st-em_andamento .pill {background:transparent;border-color:transparent;color:var(--ok)}
+.prod-agenda .task.st-pausada .pill {background:transparent;border-color:transparent;color:#d1ad78}
+.prod-agenda .task .pill {background:transparent;border-color:transparent}
+.prod-agenda .task .prod-linked {color:var(--blue)}
+.prod-disclosure {color:#a9a9ac}
+.goals .goal.todo,.goals .goal.done {border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:.65rem .15rem}
+.goals .goal.done .chk {background:var(--ok);border-color:var(--ok)}
+.prod-week .week-momentum {background:transparent;border:0;border-radius:0;padding:.15rem 0 .25rem}
+.prod-week .week-dots .studied {background:#8f9295}
+.prod-week .week-dots .current {background:#26272a;border-color:#777b81}
+.prod-chart-track {background:#1c1c1e;border-color:transparent}
+.prod-chart-track i {background:#77797d}
+.prod-chart .current i {background:linear-gradient(0deg,#5d8c79,#9bccb5)}
+.prod-chart .current small {color:#b9d7c8}
+.prod-chart .future .prod-chart-track {border-color:#252527}
+
+/* Calendar: date selection, progress and status are independent; no colored tiles. */
+.week-board {gap:1.05rem}
+.week-calendar {background:#111112;border-color:#29292b}
+.week-days {gap:.2rem}
+.week-day {background:transparent;border-color:transparent;border-radius:12px;min-height:0}
+.week-day:not(:last-child) {border-right-color:#262628}
+.week-day:hover:not(:disabled) {background:#1b1b1d;border-color:transparent}
+.week-day.selected,.week-day.selected:hover:not(:disabled) {background:#252527;border:1px solid #4c4c50;box-shadow:none}
+.week-day.is-today:not(.selected) {border-color:transparent}
+.week-day.is-today .week-day-top,.week-day.selected .week-day-top {color:#e4e4e2}
+.week-day.selected .week-day-number,.week-day-number {color:#efefed}
+.week-day-top i,.week-calendar-key i {background:#b6c8d9}
+.week-day.future .week-day-hours {color:#bbb}
+.week-day-track i,.week-board-meter i {background:var(--ok)}
+.week-day.selected .week-day-track {background:#3b3b3d}
+.week-shortcuts button[aria-pressed=true],.week-shortcuts button:hover:not(:disabled) {background:#242426;border-color:#333335;color:#f3f3ef}
+.week-stats {gap:0;background:#121213;border:1px solid var(--line);border-radius:18px;overflow:hidden;padding:.3rem 0}
+.week-board .week-board-stat.blue,.week-board .week-board-stat.violet,.week-board .week-board-stat.green {background:transparent;border:0;border-right:1px solid #28282a;border-radius:0;color:var(--ink);padding:1rem 1.1rem}
+.week-board .week-board-stat:last-child {border:0}
+.week-board-stat>strong {color:var(--ink);font-weight:610}
+.week-stat-icon {background:transparent;border:0;color:#99999f;width:23px;height:24px;border-radius:0}
+.week-stat-icon svg {width:17px;height:17px}
+.week-split i:first-child,.week-split-label span:first-child i,.week-daily-details .blue {background:#a3a4a8}
+.week-split i:nth-child(2),.week-split-label span:nth-child(2) i,.week-daily-details .green {background:var(--ok)}
+.week-daily-details .violet {background:#77777b}
+.week-daily-progress>strong {color:var(--ink)}
+.week-task-row .week-category-dot {background:color-mix(in srgb,var(--c,#aaa) 38%,#8c8c8d);width:6px;height:6px}
+.week-status {background:transparent;border:0;padding:.05rem .2rem;color:#a8a8ad}
+.week-status.concluida {background:transparent;border:0;color:var(--ok)}
+.week-status.em_andamento {background:transparent;border:0;color:var(--ok)}
+.week-status.pausada {background:transparent;border:0;color:#d1ad78}
+.week-status.adiada {background:transparent;border:0;color:#a7a7af}
+.week-task-group h3 span {border:0;background:transparent;color:#a5a5aa}
+.week-empty-icon {color:#b6b6b9;background:transparent;border:0}
+.week-log-icon {color:var(--ok)}
+
+/* The rest of the workspace shares the same muted accents. */
+.prod-road-progress.tone-violet {background:#141415;border-color:var(--line)}
+.road-level {background:#19191a;border-color:#2e2e30}
+.road-level strong {color:#d7d7d9}
+.prod-phase .prod-phase-number {background:transparent;color:#a1a1a5;border-color:transparent;font-size:1.12rem}
+.prod-phase.phase-current {border-color:#49494d}
+.prod-phase.phase-complete {border-color:#323e36}
+.prod-phase.phase-complete .prod-phase-number {background:transparent;color:var(--ok);border-color:transparent}
+.prod-phase .prod-phase-title small {color:#9c9ca0}
+.prod-phase .prod-phase-count small {color:#b0b0b2}
+.prod-road-list .prod-phase .momentum-meter:not(.tone-green) i {background:#9b9b9e}
+.sj-badge {background:transparent;border:0;color:#e2e2e1;font-weight:650;box-shadow:none}
+.sj .sj-badge {border-radius:0}
+.sj .sj-count {color:var(--mut)}
+.sj:hover,.sj.open {border-color:#4b4b4e;background:#161617}
+.sj-name {font-weight:620}
+.sj .sj-foot,.sj .sj-prev {color:#a5a5a9}
+.note-meta .sj-badge {color:#c4c4c6}
+.prod-review-banner:has(.pill),.prod-review-banner {background:#141415;border-color:var(--line)}
+.prod-review-overview .review-count {color:var(--ink)}
+.review-session {border-color:var(--line)}
+.review-session .momentum-meter i {background:var(--ok)}
+.review-feedback.correct,.review-feedback.incorrect,.review-finished {background:#151516;border-color:#343436}
+.review-feedback.correct {border-left:2px solid var(--ok)}
+.review-feedback.incorrect {border-left:2px solid #d1ad78}
+.review-feedback .metric-icon {color:var(--tone)}
+.review-feedback.correct .metric-icon {color:var(--ok)}
+.review-finished .metric-icon {color:var(--ok)}
+.achievement .metric-icon {color:var(--ok)}
+.achievement {border-color:#3b4140;background:#181819}
+
+/* A living eye, without a container. Both states stay present for an animated blink. */
+.focus-toggle,.focus-toggle.active,.focus-toggle:hover {
+  width:68px;height:52px;padding:0;display:grid;place-items:center;color:var(--ink);
+  border:0;background:transparent;box-shadow:none;border-radius:0;
+}
+.focus-toggle:focus-visible {outline-offset:2px;border-radius:10px}
+.focus-toggle .focus-eye {overflow:visible;filter:drop-shadow(0 2px 7px #0008);transition:transform 230ms cubic-bezier(.2,.8,.25,1)}
+.focus-toggle:hover .focus-eye {transform:scale(1.07)}
+.focus-toggle:active:not(:disabled) {filter:none}
+.focus-toggle:active .focus-eye {transform:scale(.93)}
+.focus-eye-open,.focus-eye-closed,.focus-eye-blink,.focus-eye-iris {transform-box:fill-box;transform-origin:center}
+.focus-eye-open {opacity:1;transform:scaleY(1);transition:transform 240ms cubic-bezier(.4,0,.2,1),opacity 180ms ease}
+.focus-eye-closed {opacity:0;transform:scaleY(.35) translateY(-3px);transition:opacity 150ms ease,transform 240ms cubic-bezier(.25,.85,.3,1);pointer-events:none}
+.focus-eye.is-closed .focus-eye-open {opacity:0;transform:scaleY(.035)}
+.focus-eye.is-closed .focus-eye-closed {opacity:1;transform:scaleY(1) translateY(0)}
+.focus-eye-iris {transition:transform 230ms ease}
+.focus-toggle:not(.active):hover .focus-eye-iris {transform:translateY(-1.5px) scale(1.04)}
+.focus-toggle:not(.active):hover .focus-eye-blink {animation:eye-wink 420ms cubic-bezier(.35,0,.25,1) 1 90ms}
+@keyframes eye-wink {0%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+.focus-toggle-tooltip {right:0;color:var(--ink);background:#202022;border-color:#444446}
+.focus-task {--focus-color:#a9adb1;--focus-surface:#121213;--focus-track:#2b2b2d;--focus-border:#2b2b2d;background:radial-gradient(ellipse at 50% 38%,#1c1c1e,#111112 57%,#0f0f10 88%);border:1px solid #2b2b2d;box-shadow:none}
+.focus-agenda .focus-task.st-em_andamento {--focus-color:#81cba8;--focus-track:#2e3430;--focus-surface:#151716;background:radial-gradient(ellipse at 50% 38%,#191d1b,#111112 60%,#0f0f10 88%);border-color:#2e3531}
+.focus-agenda .focus-task.st-pausada {--focus-color:#d1ad78;--focus-track:#37332c;--focus-surface:#1a1815;background:radial-gradient(ellipse at 50% 38%,#1d1b18,#111112 60%,#0f0f10 88%);border-color:#37332c}
+.focus-dial {padding:6px;box-shadow:none;background:transparent}
+.focus-dial-core {border:0;box-shadow:none;background:radial-gradient(circle,#19191b,var(--focus-surface) 85%)}
+.focus-dial-track {box-shadow:none}
+.focus-clock--dial .focus-clock-label {color:var(--focus-color)}
+.focus-clock--dial .focus-clock-label i {box-shadow:none}
+.focus-clock-details {gap:0;border-top:1px solid #2c2c2e;border-bottom:1px solid #2c2c2e}
+.focus-clock-details>div {background:transparent;border:0;border-radius:0;padding:.8rem .45rem}
+.focus-clock-details>div:first-child {border-right:1px solid #2c2c2e}
+.focus-task .actions .cta,.prod-agenda .focus-task.st-em_andamento .actions .cta {background:#e8e8e5;color:#111;border:1px solid #e8e8e5}
+.focus-task .actions .cta:hover:not(:disabled) {background:#fff;border-color:#fff}
+.focus-task .actions .round {background:#1b1b1d;border-color:#37373a;color:var(--focus-color)}
+@media(max-width:1050px) {
+  .prod-shell {gap:1.4rem}
+  .momentum-stats .prod-stat:nth-child(2) {border-right:0}
+  .momentum-stats .prod-stat:nth-child(-n+2) {border-bottom:1px solid var(--line)}
+}
+@media(max-width:700px) {
+  .prod-shell {gap:0}
+  .prod-nav button.on::before {left:25%;right:25%;top:auto;bottom:1px;width:auto;height:2px}
+  .prod-header {margin-bottom:1.15rem}
+  .momentum-stats.prod-stats {padding:.1rem 0;border-radius:15px}
+  .momentum-stats .prod-stat {min-height:0;padding:.8rem .75rem;gap:.4rem}
+  .momentum-stats .metric-heading {min-height:26px}
+  .momentum-stats .metric-icon {width:19px;height:19px}
+  .momentum-stats .metric-icon svg {width:16px;height:16px}
+  .week-stats {padding:.15rem 0}
+  .week-board .week-board-stat.blue {border:0;border-bottom:1px solid var(--line)}
+  .week-board .week-board-stat.violet,.week-board .week-board-stat.green {padding:.8rem}
+  .week-day {border-right-color:transparent!important;padding:.5rem .15rem}
+  .week-day.selected {border:1px solid #4c4c50!important}
+  .focus-toggle,.focus-toggle.active,.focus-toggle:hover {width:58px;height:48px}
+  .focus-toggle .focus-eye {width:50px;height:auto}
+  .focus-dial {padding:5px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .focus-eye-open,.focus-eye-closed,.focus-eye-blink,.focus-eye-iris,.focus-toggle .focus-eye {transition:none!important;animation:none!important}
+}

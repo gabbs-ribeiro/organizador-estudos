@@ -1,12 +1,29 @@
 import { focusProgress } from '../lib/momentum'
 import { fmtMin, fmtDur } from '../lib/util'
 
-export function EyeIcon({off=false,size=22}){
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {off?<><path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M6.3 6.7C3.5 8.6 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1.1M10 5.2c.6-.1 1.3-.2 2-.2 6.4 0 10 7 10 7s-1 2-2.7 3.8"/></>:<><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>}
+// An expressive, borderless eye: the eyelids close rather than switching to a slash.
+export function EyeIcon({off=false,size=58}){
+  return <svg className={'focus-eye'+(off?' is-closed':'')} width={size} height={size*0.74} viewBox="0 0 64 47" fill="none" aria-hidden="true">
+    <g className="focus-eye-open">
+      <g className="focus-eye-blink">
+        <path d="M3 24C10 12 20 7 32 7c12 0 22 5 29 17-7 11-17 17-29 17S10 35 3 24Z" fill="#d4d7d9"/>
+        <path d="M3 24C10 12 20 7 32 7c12 0 22 5 29 17-7 8-17 13-29 13S10 32 3 24Z" fill="#f3f4f2"/>
+        <g className="focus-eye-iris">
+          <circle cx="32" cy="24" r="13" fill="#4b6c82"/>
+          <circle cx="32" cy="24" r="11" fill="#86a4b4"/>
+          <circle cx="32" cy="24" r="8.1" fill="#15232c"/>
+          <circle cx="35.8" cy="19.7" r="3.6" fill="#fff"/>
+          <circle cx="27.7" cy="28" r="1.5" fill="#c4d6df"/>
+        </g>
+        <path d="M4 23.5C11 13 21 7 32 7c11 0 21 6 28 16.5" stroke="#fff" strokeOpacity=".75" strokeWidth="1.5" strokeLinecap="round"/>
+      </g>
+    </g>
+    <g className="focus-eye-closed" stroke="#e3e6e5" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 20Q32 41 57 20"/>
+      <path d="m14 25-5 7m15-2-2 8m18-8 2 8m8-13 5 7" strokeWidth="2.5"/>
+    </g>
   </svg>
 }
-
 export function FocusToggle({active,onToggle}){
   return <button type="button" className={'focus-toggle'+(active?' active':'')} onClick={onToggle}
     aria-label={active?'Sair do modo foco':'Entrar no modo foco'} aria-pressed={active} title={active?'Sair do modo foco (Esc)':'Entrar no modo foco'}>
