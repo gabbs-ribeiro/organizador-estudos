@@ -10,13 +10,15 @@ import { weeklyMomentum, progressPercent } from '../lib/momentum'
 import { FocusToggle } from '../components/FocusClock'
 import PageSkeleton from '../components/PageSkeleton'
 import HomeOverview from '../components/HomeOverview'
+import FocusBoard from '../components/FocusBoard'
 
 const valid = t => !['adiada','nao_realizada'].includes(t.status)
 const active = t => ['em_andamento','pausada'].includes(t.status)
 const sum = (rows,field) => rows.reduce((a,r)=>a+(r[field]||0),0)
-export default function Dashboard({ goto, active: visible=true, focus=false, setFocus }) {
+export default function Dashboard({ goto, active: visible=true, focus=false, setFocus, userId }) {
   const [week,setWeek]=useState([]), [logs,setLogs]=useState([]), [questions,setQuestions]=useState([]), [doneSkills,setDoneSkills]=useState(new Set())
   const [err,setErr]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[quick,setQuick]=useState(false),[showDone,setShowDone]=useState(false)
+  const [boardSelection,setBoardSelection]=useState('')
   const [goalSummary,setGoalSummary]=useState({count:null,practiceMinutes:0})
   const {toast,celebrate,dismiss}=useAchievement()
   const [historyReady,setHistoryReady]=useState(false)
@@ -56,6 +58,10 @@ export default function Dashboard({ goto, active: visible=true, focus=false, set
   const todays=week.filter(t=>t.task_date===t0&&valid(t))
   const studies=todays.filter(t=>t.category!=='descanso'), finished=todays.filter(t=>t.status==='concluida')
   const pending=todays.filter(t=>t.status!=='concluida'), sorted=[...pending].sort((a,b)=>Number(active(b))-Number(active(a)))
+  const freeBoard={id:'day:'+t0,title:'Quadro livre'}
+  const boardActivities=[...todays,freeBoard]
+  const selectedBoard=boardActivities.find(t=>t.id===boardSelection)
+  const boardTask=selectedBoard||sorted[0]||finished.at(-1)||freeBoard
   const planned=sum(studies,'est_minutes'), taskMinutes=sum(studies,'actual_minutes'), practiceMinutes=goalSummary.count===null?sum(logs.filter(l=>l.log_date===t0),'actual_minutes'):goalSummary.practiceMinutes
   const minutesLeft=sum(studies.filter(t=>t.status!=='concluida'),'est_minutes')
   const late=week.filter(t=>t.status==='adiada'||(t.task_date<t0&&['pendente','em_andamento','pausada'].includes(t.status)))
@@ -77,7 +83,10 @@ export default function Dashboard({ goto, active: visible=true, focus=false, set
     <section className={'prod-agenda'+(focus?' focus-agenda':'')}>
       <div className="row between wrap"><div><h2>{focus?'Uma atividade de cada vez':'Minha agenda'}</h2><p className="small muted">{pending.length?(focus?finished.length+' de '+todays.length+' atividades concluídas':fmtMin(minutesLeft)+' previstos nas atividades abertas'):'Tudo planejado para hoje está concluído.'}</p></div>{focus&&todays.length>0&&<div className="focus-agenda-progress"><span>{agendaPct}% da agenda</span><Meter value={finished.length} target={todays.length} label="Atividades do dia concluídas"/></div>}{(!focus||!pending.length)&&<button className="ghost" onClick={()=>setQuick(!quick)}>{quick?'Cancelar':'+ Nova tarefa'}</button>}</div>
       {quick&&(!focus||!pending.length)&&<form className="card prod-quick" onSubmit={quickAdd}><input name="title" required placeholder="O que você quer fazer?" aria-label="Título"/><select name="category" aria-label="Matéria">{Object.entries(TASK_CATS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select name="minutes" aria-label="Duração" defaultValue="30">{[15,25,30,45,60,90,120].map(n=><option key={n} value={n}>{n} min</option>)}</select><button className="primary" disabled={busy}>Adicionar</button></form>}
-      {sorted.length?<ul className="list">{(focus?[sorted[0]]:sorted).map(t=><TaskItem key={t.id} t={t} onChange={taskChanged} onError={setErr} visible={visible} focus={focus}/>)}</ul>:(focus?<div className={'card focus-empty'+(allDone?' agenda-success':'')}><span className="metric-icon tone-green"><MetricIcon name={allDone?'check':'time'}/></span><h2>{allDone?'Dia concluído!':'Agenda livre'}</h2><p className="muted">{allDone?'Você concluiu o que planejou. Aproveite o descanso.':'Escolha uma atividade que faça sentido para hoje.'}</p><button className="ghost" onClick={()=>setFocus(false)}>Voltar ao painel</button></div>:<p className={'card muted'+(allDone?' agenda-success':'')}>{todays.length?'Bom trabalho! Você concluiu o que planejou. Aproveite o descanso.':'Agenda livre. Escolha uma atividade que faça sentido para hoje.'}</p>)}
+      {focus?<div className="focus-workspace">
+        {sorted.length?<ul className="list"><TaskItem key={sorted[0].id} t={sorted[0]} onChange={taskChanged} onError={setErr} visible={visible} focus/></ul>:<div className={'card focus-empty'+(allDone?' agenda-success':'')}><span className="metric-icon tone-green"><MetricIcon name={allDone?'check':'time'}/></span><h2>{allDone?'Dia concluído!':'Agenda livre'}</h2><p className="muted">{allDone?'Você concluiu o que planejou. Seus rascunhos de hoje continuam disponíveis.':'Escolha uma atividade ou use o quadro livre.'}</p><button className="ghost" onClick={()=>setFocus(false)}>Voltar ao painel</button></div>}
+        <FocusBoard key={boardTask.id} task={boardTask} userId={userId} activities={boardActivities} selection={selectedBoard?.id||''} onSelect={setBoardSelection}/>
+      </div>:sorted.length?<ul className="list">{sorted.map(t=><TaskItem key={t.id} t={t} onChange={taskChanged} onError={setErr} visible={visible}/>)}</ul>:<p className={'card muted'+(allDone?' agenda-success':'')}>{todays.length?'Bom trabalho! Você concluiu o que planejou. Aproveite o descanso.':'Agenda livre. Escolha uma atividade que faça sentido para hoje.'}</p>}
       {!focus&&finished.length>0&&<><button className="prod-disclosure" aria-expanded={showDone} onClick={()=>setShowDone(!showDone)}>{showDone?'−':'+'} {finished.length} concluída(s)</button>{showDone&&<ul className="list">{finished.map(t=><TaskItem key={t.id} t={t} onChange={taskChanged} onError={setErr} visible={visible}/>)}</ul>}</>}
     </section>
     <div style={{display:focus?'none':undefined}}><Goals onError={setErr} onSummary={reportGoals} onCelebrate={celebrate} active={visible&&!focus}/></div>

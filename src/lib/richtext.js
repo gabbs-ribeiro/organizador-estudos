@@ -1,4 +1,5 @@
 import { commentIdx } from '../components/NoteArea'
+import { isBoardImage } from './focusBoard'
 
 const OK = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'SPAN', 'DIV', 'P', 'BR'])
 const FONT_PX = { 1: 10, 2: 13, 3: 16, 4: 18, 5: 24, 6: 32, 7: 48 }
@@ -14,6 +15,16 @@ export function sanitize(html) {
     if (n.nodeType === 3) { dst.append(document.createTextNode(n.data)); return }
     if (n.nodeType !== 1) return
     const tag = n.tagName
+    // Only bounded, inline PNG snapshots from the focus board are allowed. No URLs, SVG or arbitrary attributes.
+    if (tag === 'IMG') {
+      const src = n.getAttribute('src')
+      if (n.classList.contains('focus-board-image') && isBoardImage(src)) {
+        const image = document.createElement('img'); image.className = 'focus-board-image'
+        image.setAttribute('src', src); image.setAttribute('alt', 'Quadro de raciocínio da atividade')
+        dst.append(image)
+      }
+      return
+    }
     if (!OK.has(tag) && tag !== 'FONT') { if (!['SCRIPT', 'STYLE'].includes(tag)) walk(n, dst); return }
     const el = document.createElement(tag === 'FONT' ? 'span' : tag.toLowerCase()), st = n.style
     if (n.classList.contains('cm')) el.className = 'cm'

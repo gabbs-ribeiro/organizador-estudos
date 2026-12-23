@@ -16,9 +16,9 @@ export default function App() {
   if(!demoMode&&!configured)return <main className="center"><div className="card"><h2>Configuração pendente</h2><p>Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY.</p><a className="primary" href="?demo=1">Experimentar demonstração</a></div></main>
   if(session===undefined)return <main className="center"><p>Carregando…</p></main>
   if(!session)return <><Auth/><a className="demo-link" href="?demo=1">Explorar demonstração sem login</a></>
-  return <Workspace key={session.user?.id||'demo'}/>
+  return <Workspace key={session.user?.id||'demo'} userId={session.user?.id||'demo'}/>
 }
-function Workspace(){
+function Workspace({userId}){
   const [tab,setTab]=useState('hoje')
   const [visited,setVisited]=useState(['hoje'])
   const [focus,setFocus]=useState(false)
@@ -40,6 +40,6 @@ function Workspace(){
       {TABS.map(([k,l,icon])=><button key={k} className={tab===k?'on':''} aria-current={tab===k?'page':undefined} onClick={()=>goto(k)}><Icon name={icon}/><span>{l}</span></button>)}
       <div className="prod-nav-bottom">{demoMode?<a className="ghost" href={location.pathname}>Sair da demo</a>:<button className="out" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div>
     </nav>
-    <main className="page prod-page">{demoMode&&<div className="prod-demo">DEMONSTRAÇÃO <span>Dados fictícios · alterações apenas neste navegador</span></div>}{TABS.map(([key,label,_icon,Page])=>visited.includes(key)&&<section key={key} className="page-panel" aria-label={label} hidden={tab!==key}><Page goto={goto} active={tab===key} focus={focus&&tab===key} setFocus={setFocus}/></section>)}<div className="prod-mobile-exit">{demoMode?<a href={location.pathname}>Sair da demonstração</a>:<button className="ghost" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div></main>
+    <main className="page prod-page">{demoMode&&<div className="prod-demo">DEMONSTRAÇÃO <span>Dados fictícios · alterações apenas neste navegador</span></div>}{TABS.map(([key,label,_icon,Page])=>visited.includes(key)&&<section key={key} className="page-panel" aria-label={label} hidden={tab!==key}><Page userId={userId} goto={goto} active={tab===key} focus={focus&&tab===key} setFocus={setFocus}/></section>)}<div className="prod-mobile-exit">{demoMode?<a href={location.pathname}>Sair da demonstração</a>:<button className="ghost" onClick={()=>supabase.auth.signOut()}>Sair</button>}</div></main>
   </div>
 }
