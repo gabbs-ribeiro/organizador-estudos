@@ -56,7 +56,7 @@ export default function NoteScreen({ note: first, subject, subjects, startEditin
     const html = sanitize(ed.current.innerHTML), plain = ed.current.innerText.replace(/\u200b/g, '').trim()
     setSaving(true)
     try {
-      const saved = await notebook.saveNote({ ...(note.id ? { id: note.id } : { subject_id: note.subject_id, source_type: 'manual' }), title: t, body: plain || null, body_html: plain ? html : null })
+      const saved = await notebook.saveNote({ ...(note.id ? { id: note.id } : { subject_id: note.subject_id, source_type: 'manual' }), title: t, body: plain || null, body_html: plain || html.includes('class="focus-board-image"') ? html : null })
       setNote(saved); setEditing(false); setErr(''); onChanged(saved)
     } catch (e) { setErr(e.message) } finally { setSaving(false) }
   }
