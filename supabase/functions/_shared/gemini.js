@@ -6,8 +6,8 @@ export const questionLimit = text => {
   return n < 40 ? 0 : n <= 300 ? 2 : n <= 1500 ? 4 : n <= 5000 ? 6 : 8
 }
 export class GenerationError extends Error {
-  constructor(message, {retryable = false, status = null} = {}) {
-    super(message); this.name = 'GenerationError'; this.retryable = retryable; this.status = status
+  constructor(message, {retryable = false, status = null, retryAfterMs = null} = {}) {
+    super(message); this.name = 'GenerationError'; this.retryable = retryable; this.status = status; this.retryAfterMs = retryAfterMs
   }
 }
 const schema = {
@@ -56,23 +56,105 @@ export function generationPrompt({title,text,existing=[],limit}) {
 DADOS:
 ${JSON.stringify({title:String(title??'').slice(0,300),note:trimmedText(text),existing:existing.slice(0,80).map(x=>String(x).slice(0,350))})}`
 }
-export async function generateQuestions({apiKey,model='gemini-flash-latest',title,text,existing=[],limit=questionLimit(text),fetcher=fetch,timeoutMs=45000}){
-  if(!limit)return []
-  if(!apiKey)throw new GenerationError('Chave do Gemini não configurada.')
-  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),timeoutMs)
+// The fallback is a distinct lightweight model, with structured JSON output support.
+// All requests still use the same Gemini API key and validated output schema.
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash-lite'
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+const normalizedModel = model => String(model || '').trim().replace(/^models\//, '')
+function retryAfterMs(response, now) {
+  const value = response.headers?.get?.('retry-after')
+  if (!value) return null
+  const ms = /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) * 1000 : Date.parse(value) - now()
+  return Number.isFinite(ms) ? Math.max(0, ms) : null
+}
+async function requestQuestions({apiKey,model,body,limit,existing,fetcher,timeoutMs,now}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const r=await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
-      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},signal:controller.signal,
-      body:JSON.stringify({contents:[{parts:[{text:generationPrompt({title,text,existing,limit})}]}],generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0.35,maxOutputTokens:8192}})
+    const r = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','x-goog-api-key':apiKey},
+      signal: controller.signal,
+      body
     })
-    if(!r.ok)throw new GenerationError(r.status===429?'Limite de solicitações do Gemini.':r.status===401||r.status===403?'Falha de autenticação do Gemini.':`Gemini respondeu HTTP ${r.status}.`,{status:r.status,retryable:r.status===408||r.status===429||r.status>=500})
+    if (!r.ok) {
+      const status = r.status
+      const message = status===429?'Limite de solicitações do Gemini. Aguarde alguns minutos.':
+        status===401||status===403?'Falha de autenticação do Gemini. Verifique a chave e as permissões.':
+        status===404?'Modelo do Gemini indisponível para esta conta.':
+        status>=500?'Gemini temporariamente indisponível.':
+        `Gemini respondeu HTTP ${status}.`
+      throw new GenerationError(message,{status,retryable:status===408||status===429||status>=500,retryAfterMs:retryAfterMs(r,now)})
+    }
     let raw
-    try { const j=await r.json(); const value=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join(''); raw=JSON.parse(value).questions }
-    catch { throw new GenerationError('Resposta da IA incompleta ou bloqueada.',{retryable:true}) }
+    try {
+      const j=await r.json()
+      const value=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('')
+      raw=JSON.parse(value).questions
+    } catch {
+      throw new GenerationError(controller.signal.aborted?'Tempo limite do Gemini.':'Resposta da IA incompleta ou bloqueada.',{retryable:true})
+    }
     return validateQuestions(raw,{limit,existing})
-  }catch(e){
+  } catch(e) {
     if(e instanceof GenerationError)throw e
     throw new GenerationError(controller.signal.aborted?'Tempo limite do Gemini.':'Falha de rede ao consultar o Gemini.',{retryable:true})
-  }finally{clearTimeout(timer)}
+  } finally { clearTimeout(timer) }
+}
+
+export async function generateQuestions({
+  apiKey,model='gemini-flash-latest',fallbackModel=DEFAULT_FALLBACK_MODEL,
+  title,text,existing=[],limit=questionLimit(text),fetcher=fetch,timeoutMs=45000,
+  sleep=wait,now=Date.now,random=Math.random,maxAttempts=3
+}) {
+  if (!limit) return []
+  if (!apiKey) throw new GenerationError('Chave do Gemini não configurada.')
+  const primary=normalizedModel(model)||'gemini-flash-latest'
+  const fallback=normalizedModel(fallbackModel)
+  const hasFallback=Boolean(fallback&&fallback!==primary)
+  const attempts=Math.min(3,Math.max(1,maxAttempts))
+  const deadline=now()+timeoutMs
+  const body=JSON.stringify({
+    contents:[{parts:[{text:generationPrompt({title,text,existing,limit})}]}],
+    generationConfig:{responseMimeType:'application/json',responseSchema:schema,temperature:0.35,maxOutputTokens:8192}
+  })
+  let selected=primary,lastError,primaryTransient,fallbackUnavailable=false
+  for (let attempt=0;attempt<attempts;attempt++) {
+    const remaining=deadline-now()
+    if (remaining<=0) break
+    // Reserve time for the fallback rather than allowing one hung request to
+    // exhaust the entire function duration. The last attempt gets the remainder.
+    const attemptTimeout=attempt===attempts-1?remaining:Math.min(18000,Math.max(1,remaining-5000))
+    try {
+      return await requestQuestions({apiKey,model:selected,body,limit,existing,fetcher,timeoutMs:attemptTimeout,now})
+    } catch(e) {
+      lastError=e
+      if (selected===primary&&e.retryable) primaryTransient=e
+      // Authentication, malformed requests, etc. cannot be solved by retries.
+      // A 404 on the configured model is an exception: try the alternative once.
+      if (!e.retryable&&!(e.status===404&&hasFallback&&selected===primary)) {
+        if (selected===fallback&&e.status===404&&primaryTransient) {
+          fallbackUnavailable=true
+          if(attempt===attempts-1)throw primaryTransient
+          selected=primary
+          const delay=Math.round(1000*2**attempt*(0.75+random()*0.5))
+          if(deadline-now()-delay<1500)throw primaryTransient
+          await sleep(delay)
+          continue
+        }
+        throw e
+      }
+      if (attempt===attempts-1) break
+      // Do not spam requests on project quota errors. The scheduled worker
+      // can retry later; only honor an explicit short Retry-After in this call.
+      if (e.status===429&&e.retryAfterMs===null) break
+      const delay=Math.max(e.retryAfterMs??0,Math.round(1000*2**attempt*(0.75+random()*0.5)))
+      if (deadline-now()-delay<1500) break
+      // On overload/timeouts, switch to Flash-Lite quickly. If that model
+      // also fails temporarily, use the remaining retry on it.
+      if (hasFallback&&!fallbackUnavailable&&selected===primary&&e.status!==429) selected=fallback
+      await sleep(delay)
+    }
+  }
+  throw lastError||new GenerationError('Tempo limite do Gemini.',{retryable:true})
 }
 export const retryDelaySeconds=(attempt,status)=>status===429?Math.min(3600,300*2**Math.max(0,attempt-1)):Math.min(3600,60*2**Math.max(0,attempt-1))

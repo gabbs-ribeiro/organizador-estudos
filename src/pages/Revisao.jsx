@@ -21,6 +21,7 @@ const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0
 export default function Revisao({active=true}) {
   const {state:generation,error:generationError,refresh:refreshGeneration}=useReviewGeneration(active)
   const [generationBusy,setGenerationBusy]=useState(false)
+  const [manualGenerating,setManualGenerating]=useState(false)
   const [notice,setNotice]=useState('')
   const [qs, setQs] = useState(null), [notes, setNotes] = useState([]), [subs, setSubs] = useState([]), [err, setErr] = useState('')
   const [limit, setLimit] = useState(5)
@@ -75,12 +76,12 @@ export default function Revisao({active=true}) {
     if(generation?.available)return enqueue(chosen)
     return guard(async () => {
       const n=notes.find(x=>x.id===chosen);if(!n)throw new Error('Escolha uma anotação.')
-      setBusy(true);setNotice('')
+      setBusy(true);setManualGenerating(true);setNotice('')
       try{
         const list=await gerarPerguntas(n.title,n.body||'',qs.filter(q=>q.note_id===n.id).map(q=>q.question))
         if(list.length)await quiz.add(list.map(q=>({note_id:n.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||null})))
         setNotice(list.length?list.length+' nova(s) pergunta(s) adicionada(s).':'Não havia novos conceitos para revisar.')
-      }finally{setBusy(false)}
+      }finally{setBusy(false);setManualGenerating(false)}
     })
   }
   const salvar = (e) => {
@@ -169,6 +170,7 @@ export default function Revisao({active=true}) {
           <h2>{generation?.available?'Adicionar anotação à fila':'Gerar com IA'}</h2>
           <div className="row wrap">{noteSelect(chosen, setNoteId, 'Escolha uma anotação do Caderno')}
             <button className="primary" disabled={busy || generationBusy || !chosen || jobActive(chosenJob) } onClick={gerar}>{busy||generationBusy?'Processando…':generation?.available?chosenJob?.status==='completed'?'Verificar alterações':jobActive(chosenJob)?'Na fila':chosenJob?.status==='failed'?'Tentar novamente':'Colocar na fila':'Gerar perguntas'}</button></div>
+          {manualGenerating&&<p className="small muted" role="status">Consultando Gemini… Se houver instabilidade, o app tentará novamente e poderá usar um modelo alternativo. Aguarde até 45 segundos.</p>}
           {chosen && chosen === latest?.id && <p className="muted small" style={{ marginTop: '.5rem' }}>Sugerida: a última anotação que você escreveu.</p>}
           {generation?.available===false&&<p className="small muted">Automação ainda não configurada no Supabase. A geração manual continua disponível.</p>}
         </section>

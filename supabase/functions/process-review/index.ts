@@ -1,4 +1,4 @@
-import { generateQuestions, GenerationError, retryDelaySeconds } from '../_shared/gemini.js'
+import { generateQuestions, GenerationError, retryDelaySeconds, DEFAULT_FALLBACK_MODEL } from '../_shared/gemini.js'
 
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}})
 const env=(key:string)=>Deno.env.get(key)||''
@@ -22,14 +22,14 @@ Deno.serve(async req=>{
     if(!job)return json({processed:false})
     const identity={p_note:job.note_id,p_revision:job.revision,p_lease:job.lease_token}
     try{
-      const questions=await generateQuestions({apiKey:env('GEMINI_API_KEY'),model:env('GEMINI_MODEL')||'gemini-flash-latest',title:job.title,text:job.text,existing:job.existing})
+      const questions=await generateQuestions({apiKey:env('GEMINI_API_KEY'),model:env('GEMINI_MODEL')||'gemini-flash-latest',fallbackModel:env('GEMINI_FALLBACK_MODEL')||DEFAULT_FALLBACK_MODEL,title:job.title,text:job.text,existing:job.existing})
       const committed=await rpc('finish_review_job',{...identity,p_questions:questions})
       return json({processed:committed})
     }catch(e){
       const known=e instanceof GenerationError
       const retry=known?e.retryable:true
       const status=known?e.status:null
-      await rpc('fail_review_job',{...identity,p_error:known?e.message:'Falha no processamento. Tentaremos novamente.',p_retry:retry,p_delay:retryDelaySeconds(job.attempts,status)})
+      await rpc('fail_review_job',{...identity,p_error:known?e.message:'Falha no processamento. Tentaremos novamente.',p_retry:retry,p_delay:Math.max(retryDelaySeconds(job.attempts,status),Math.min(3600,Math.ceil((known?e.retryAfterMs??0:0)/1000)))})
       return json({processed:false,retry:retry&&job.attempts<4})
     }
   }catch(e){console.error('Falha no worker',e instanceof Error?e.message:'erro desconhecido');return json({error:'Falha no processamento da fila'},503)}
