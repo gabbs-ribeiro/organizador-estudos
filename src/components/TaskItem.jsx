@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { STATUS, TASK_CATS, fmtMin, fmtDur, iso } from '../lib/util'
 import { tasks, notebook } from '../services/api'
+import { cleanMission, missionKey } from '../lib/quests'
 import NoteForm from './NoteForm'
+import FocusClock from './FocusClock'
 
 const secsSince = (d) => (d ? Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 1000)) : 0)
 const RESET = { actual_minutes: null, work_seconds: 0, paused_seconds: 0, segment_started_at: null }
@@ -10,15 +12,16 @@ const PlayIcon = () => <svg viewBox="0 0 24 24" width="22" height="22" fill="cur
 
 // Fluxo: Iniciar -> (Pausar/Retomar) -> Finalizar. Tempo em atividade e tempo pausado são contados separados.
 // Tempo: calculado automaticamente do início ao fim; o tempo pausado não conta.
-export default function TaskItem({ t, onChange, onError, big }) {
+export default function TaskItem({ t, onChange, onError, big, visible=true, focus=false }) {
   const [ask, setAsk] = useState(null), [subj, setSubj] = useState(null), [nt, setNt] = useState(''), [nb, setNb] = useState('')
   const [manualTime, setManualTime] = useState(false), [manualHours, setManualHours] = useState('0'), [manualMinutes, setManualMinutes] = useState('0'), [timeErr, setTimeErr] = useState('')
+  const writing=useRef(false),[saving,setSaving]=useState(false)
   const running = t.status === 'em_andamento', paused = t.status === 'pausada', done = t.status === 'concluida'
   const totals = () => ({
     w: (t.work_seconds || 0) + (running ? secsSince(t.segment_started_at) : 0),
     p: (t.paused_seconds || 0) + (paused ? secsSince(t.segment_started_at) : 0),
   })
-  async function patch(p) { try { await tasks.update(t.id, p); onChange(); return true } catch (e) { onError(e.message); return false } }
+  async function patch(p) { if(writing.current)return false;writing.current=true;setSaving(true);try { await tasks.update(t.id, p); onChange(t.id,p,t); return true } catch (e) { onError(e.message); return false } finally { writing.current=false;setSaving(false) } }
   function open(kind) {
     setNt(t.note_title || ''); setNb(t.note_body || ''); setSubj(null); setAsk(kind); setTimeErr('')
     if (kind === 'finish') {
@@ -61,10 +64,10 @@ export default function TaskItem({ t, onChange, onError, big }) {
   const other = (v) => v && patch({ status: v, ...RESET })
   const move = (date) => date && date !== t.task_date && patch({ task_date: date, status: 'pendente', ...RESET })
   const [, tick] = useState(0)
-  useEffect(() => { const i = setInterval(() => tick((n) => n + 1), running || paused ? 1000 : 30000); return () => clearInterval(i) }, [running, paused])
+  useEffect(() => { if(!visible)return; const i = setInterval(() => tick((n) => n + 1), running || paused ? 1000 : 30000); return () => clearInterval(i) }, [running, paused, visible])
   // faixa de horário no começo da descrição (ex.: 19h30–21h45): verde, ou vermelha se já passou do início sem iniciar
   const m = (t.description || '').match(/^\d{1,2}h\d{2}\s*[–-]\s*\d{1,2}h\d{2}/)
-  const rest = m ? t.description.slice(m[0].length).replace(/^\s*·\s*/, '') : t.description
+  const rest = cleanMission(m ? t.description.slice(m[0].length).replace(/^\s*·\s*/, '') : t.description)
   const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes()
   const [sh, sm] = (t.start_time || '').split(':').map(Number)
   const started = Boolean(t.start_time) && (t.task_date < iso(now) || (t.task_date === iso(now) && nowMin >= sh * 60 + sm))
@@ -73,26 +76,27 @@ export default function TaskItem({ t, onChange, onError, big }) {
   const activeTimer = running || paused
   const title = { start: 'Iniciar esta atividade?', finish: 'Finalizar esta atividade?', note: 'Anotações da atividade' }[ask]
   return (
-    <li className={`task st-${t.status}${big ? ' big' : ''}`}>
-      <div><b>{t.title}</b> <span className="pill">{STATUS[t.status]}</span>
+    <li className={`task st-${t.status}${big ? ' big' : ''}${focus?' focus-task':''}`}>
+      <div className="task-info"><b>{t.title}</b> {!focus&&<span className="pill">{STATUS[t.status]}</span>}{missionKey(t.description)&&<span className="pill prod-linked">Roadmap</span>}
         <div className="muted">{t.start_time && `${t.start_time.slice(0, 5)} · `}{TASK_CATS[t.category] || t.category} · {fmtMin(t.est_minutes)} previstos{t.actual_minutes != null && !activeTimer && ` · ${fmtMin(t.actual_minutes)} reais`}</div>
-        {activeTimer && <p className="small muted">Em atividade {fmtDur(w)} · Pausado {fmtDur(p)}</p>}
+        {activeTimer && !focus && <p className="small muted">Em atividade {fmtDur(w)} · Pausado {fmtDur(p)}</p>}
         {t.description && <p className="muted small">{m && <span className={`tm ${late ? 'late' : 'on'}`}>{m[0]}</span>}{m && rest ? ' · ' : ''}{rest}</p>}
         {t.note_title && <p className="small note-t">Anotação: {t.note_title}</p>}</div>
+      {focus&&<FocusClock elapsed={w} pausedSeconds={p} plannedMinutes={t.est_minutes} running={running} paused={paused}/>}
       <div className="actions">
         {running || paused ? <div className="main-act">
-          <button className="primary cta" onClick={() => open('finish')}>Finalizar</button>
-          <button className={`round${paused ? ' resume' : ''}`} onClick={paused ? resume : pause} aria-label={paused ? 'Retomar' : 'Pausar'} title={paused ? 'Retomar' : 'Pausar'}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
-        </div> : !done && <button className="primary cta" onClick={() => open('start')}>Iniciar</button>}
+          <button className="primary cta" disabled={saving} onClick={() => open('finish')}>Finalizar</button>
+          <button className={`round${paused ? ' resume' : ''}`} disabled={saving} onClick={paused ? resume : pause} aria-label={paused ? 'Retomar' : 'Pausar'} title={paused ? 'Retomar' : 'Pausar'}>{paused ? <PlayIcon /> : <PauseIcon />}</button>
+        </div> : !done && <button className="primary cta" disabled={saving} onClick={() => open('start')}>{focus?'Iniciar foco':'Iniciar'}</button>}
         <div className="sec">
-          <select aria-label="Ações" value="" onChange={(e) => other(e.target.value)}>
+          <select disabled={saving} aria-label="Ações" value="" onChange={(e) => other(e.target.value)}>
             <option value="">Ações</option>
             {done ? <option value="pendente">Reabrir</option> : <>
               {t.status !== 'adiada' && <option value="adiada">Adiar (vai para Pendentes)</option>}<option value="nao_realizada">Não realizada (remove da lista)</option>
               {t.status !== 'pendente' && <option value="pendente">Voltar para pendente</option>}</>}
           </select>
-          <button className="ghost" onClick={() => open('note')}>Anotações</button>
-          <input type="date" aria-label="Remarcar para outro dia" title="Remarcar para outro dia" value={t.task_date} onChange={(e) => move(e.target.value)} />
+          <button className="ghost" disabled={saving} onClick={() => open('note')}>Anotações</button>
+          <input disabled={saving} type="date" aria-label="Remarcar para outro dia" title="Remarcar para outro dia" value={t.task_date} onChange={(e) => move(e.target.value)} />
         </div>
       </div>
       {ask && <div className="overlay" onClick={() => ask === 'start' && setAsk(null)}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { USER_NAME, CITY } from '../lib/config'
+import { WEATHER_URL, parseWeather, localClock } from '../lib/weather'
 
 const GERAL = ['Como está se sentindo hoje?', 'Vamos ao trabalho?', 'Pronto para mais um passo?', 'O que vamos aprender hoje?', 'Um passo de cada vez, combinado?', 'Que bom ver você por aqui.', 'Bora codar?', 'Qual é o plano de hoje?']
 const POR_HORA = { manha: ['Café pronto? Vamos começar o dia.', 'Dia novo, página em branco.'], tarde: ['Como está sendo a sua tarde?', 'Ainda dá tempo de avançar bastante hoje.'], noite: ['Hora de focar nos estudos.', 'Vamos fechar o dia com chave de ouro?'] }
@@ -25,32 +26,83 @@ const ICONS = {
 // códigos WMO do Open-Meteo -> ícone
 const iconFor = (code, day) => code === 0 ? (day ? 'sun' : 'moon') : code <= 2 ? (day ? 'partly' : 'cloud') : code === 3 || code === 45 || code === 48 || (code >= 71 && code <= 77) ? 'cloud' : code >= 95 ? 'storm' : 'rain'
 
-function useWeather() {
+function useWeather(active) {
   const [w, setW] = useState(null), [fail, setFail] = useState(false)
   useEffect(() => {
-    let alive = true
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${CITY.lat}&longitude=${CITY.lon}&current=temperature_2m,weather_code,is_day&timezone=${encodeURIComponent(CITY.tz)}`
-    const go = () => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('clima')))).then((j) => { if (alive) { setW(j.current); setFail(false) } }).catch(() => alive && setFail(true))
-    go(); const i = setInterval(go, 15 * 60 * 1000)
-    return () => { alive = false; clearInterval(i) }
-  }, [])
+    if (!active) return
+    let alive = true, timer, inFlight
+    const get = async (url, parent) => {
+      const controller = new AbortController()
+      const cancel = () => controller.abort()
+      parent.signal.addEventListener('abort', cancel, { once: true })
+      const timeout = setTimeout(cancel, 9000)
+      try {
+        const response = await fetch(url, { signal: controller.signal })
+        if (!response.ok) throw new Error('Clima indisponível')
+        return parseWeather(await response.json())
+      } finally {
+        clearTimeout(timeout)
+        parent.signal.removeEventListener('abort', cancel)
+      }
+    }
+    const go = async () => {
+      if (!alive || inFlight) return
+      inFlight = new AbortController()
+      let delay = 15 * 60 * 1000
+      try {
+        let current
+        try { current = await get(import.meta.env.DEV ? WEATHER_URL : '/api/weather', inFlight) }
+        catch (error) {
+          if (!alive || inFlight.signal.aborted || import.meta.env.DEV) throw error
+          current = await get(WEATHER_URL, inFlight)
+        }
+        if (alive) { setW(current); setFail(false) }
+      } catch {
+        if (alive) { setFail(true); setW(null); delay = 60 * 1000 }
+      } finally {
+        inFlight = null
+        if (alive) timer = setTimeout(go, delay)
+      }
+    }
+    go()
+    return () => { alive = false; clearTimeout(timer); inFlight?.abort() }
+  }, [active])
   return { w, fail }
 }
-function useNow() { const [n, setN] = useState(new Date()); useEffect(() => { const i = setInterval(() => setN(new Date()), 15000); return () => clearInterval(i) }, []); return n }
 
-// Chips pequenos: clima de Curitiba e hora atual.
-export function InfoChips() {
-  const { w, fail } = useWeather(), now = useNow()
-  const time = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+function useNow(active) {
+  const [n, setN] = useState(() => new Date())
+  useEffect(() => {
+    if (!active) return
+    let timer
+    const tick = () => {
+      clearTimeout(timer)
+      const now = new Date()
+      setN(now)
+      timer = setTimeout(tick, 60000 - now.getTime() % 60000 + 30)
+    }
+    tick()
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', tick) }
+  }, [active])
+  return n
+}
+
+// Contexto do dia sem cartões, em segundo plano à saudação e ao modo foco.
+export function InfoChips({ active = true }) {
+  const { w, fail } = useWeather(active), now = useNow(active)
+  const time = localClock(now)
+  const weatherLabel = w ? `Temperatura em ${CITY.name}: ${Math.round(w.temperature_2m)} graus Celsius` : fail ? `Temperatura em ${CITY.name} indisponível` : 'Carregando temperatura'
   return (
-    <div className="hero-chips">
-      <span className="chip-i" title={fail ? 'Não foi possível carregar o clima' : `Clima em ${CITY.name}`}>
-        {w ? ICONS[iconFor(w.weather_code, w.is_day === 1)] : ICONS.cloud}
-        <b>{w ? `${Math.round(w.temperature_2m)}°C` : '--°C'}</b><small>{CITY.name}</small>
-      </span>
-      <span className="chip-i" title="Horário atual">
+    <div className="hero-context" aria-label="Hora e temperatura">
+      <span className="hero-context-item" title={`Horário de ${CITY.name}`}>
         <Svg><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></Svg>
-        <b>{time}</b>
+        <time dateTime={time} aria-label={`Hora local: ${time}`}>{time}</time>
+      </span>
+      <span className="hero-context-item hero-weather" title={weatherLabel} aria-label={weatherLabel}>
+        {w ? ICONS[iconFor(w.weather_code, w.is_day === 1)] : ICONS.cloud}
+        <span className="hero-weather-value">{w ? `${Math.round(w.temperature_2m)}°C` : '—°C'}</span>
+        <span className="hero-weather-city">{CITY.name}</span>
       </span>
     </div>
   )
