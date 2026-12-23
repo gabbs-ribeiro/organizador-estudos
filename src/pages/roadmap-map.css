@@ -1,0 +1,151 @@
+/* Campaign + skill tree: monochrome progression with semantic achievement colour. */
+.roadmap-campaign-page {--road-line:#303034;--road-muted:#a1a1aa;--road-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--road-ok:#81cba8;--road-boss:#d1b78d;min-width:0}
+.road-mono {font:500 .69rem/1.5 var(--road-mono);letter-spacing:.035em;color:var(--road-muted)}
+.roadmap-page-header {margin-bottom:1.45rem}
+.road-plan-notice {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;color:var(--road-ok);font-size:.82rem;margin:.6rem 0}
+.road-plan-notice .ghost {margin-left:auto;font-size:.75rem}
+.campaign-map {overflow:hidden;border:1px solid var(--road-line);background:#111113;border-radius:17px;margin:0 0 1.7rem;isolation:isolate}
+.campaign-header {display:flex;align-items:center;justify-content:space-between;padding:1.2rem 1.4rem .9rem;gap:1.2rem}
+.campaign-level {display:flex;align-items:center;gap:.9rem;min-width:0}
+.campaign-level-emblem {width:52px;height:52px;flex:none;display:grid;place-items:center;color:#d4d4d8;background:#232327;clip-path:polygon(50% 0,94% 25%,94% 75%,50% 100%,6% 75%,6% 25%);position:relative}
+.campaign-level-emblem::before {content:"";position:absolute;inset:2px;background:#151517;clip-path:inherit}
+.campaign-level-emblem svg {position:relative}
+.campaign-level .road-mono {font-size:.65rem}
+.campaign-level h2 {font-size:clamp(1.1rem,2vw,1.48rem);letter-spacing:-.035em;font-weight:600;line-height:1.25;margin:.1rem 0}
+.campaign-level p,.campaign-xp p {font-size:.73rem;color:#a1a1aa;margin:.3rem 0 0;line-height:1.45}
+.campaign-xp {width:min(35%,270px);min-width:140px}
+.campaign-xp-line {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.4rem;font-variant-numeric:tabular-nums;color:#a1a1aa;font-size:.76rem}
+.campaign-xp-line strong {color:#f4f4f5;font-size:1.28rem;font-weight:550}
+.campaign-xp-line small {color:#a1a1aa;font-size:.76rem}
+.campaign-xp .momentum-meter {height:3px}
+.campaign-xp .momentum-meter i {background:#d4d4d8}
+.campaign-scroll {overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3b3b40 transparent;overscroll-behavior-x:contain}
+.campaign-landscape {height:218px;min-width:625px;position:relative;background:radial-gradient(ellipse at 50% 48%,#1a1a1d 0%,#111113 73%)}
+.campaign-contours,.campaign-paths {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.campaign-contours path {fill:none;stroke:#252529;stroke-width:1;opacity:.65;vector-effect:non-scaling-stroke}
+.campaign-paths path {fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.route-pending {stroke:#55555d;stroke-dasharray:2 8}
+.route-complete {stroke:#b7b7c0;transition:stroke 400ms ease}
+.route-parallel {stroke:#47474e;stroke-dasharray:2 7}
+.campaign-node {position:absolute;left:var(--node-x);top:calc(var(--node-y) - 28px);transform:translateX(-50%);width:19%;background:transparent;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:.32rem;cursor:pointer;color:#a1a1aa;text-align:center;line-height:1.25}
+.campaign-node-status {position:absolute;top:-19px;white-space:nowrap;left:50%;transform:translateX(-50%);font:500 .59rem/1.3 var(--road-mono);letter-spacing:.025em;color:#a1a1aa}
+.campaign-node.is-current .campaign-node-status {color:#f4f4f5}
+.campaign-node.is-complete .campaign-node-status {color:var(--road-ok)}
+.campaign-node-ring {position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:conic-gradient(#d4d4d8 var(--phase-progress),#3e3e44 0);padding:1.5px;transition:transform 220ms cubic-bezier(.2,.8,.2,1)}
+.campaign-node-disc {display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#1b1b1e;color:#96969e;border:4px solid #111113;transition:color 180ms ease,background 180ms ease}
+.campaign-node.is-current .campaign-node-ring {background:conic-gradient(#f4f4f5 var(--phase-progress),#8b8b95 0);box-shadow:0 0 0 6px #e4e4e70a,0 0 0 13px #e4e4e705,0 0 19px #e4e4e71a}
+.campaign-node.is-current .campaign-node-ring::after {content:"";position:absolute;inset:-7px;border:1px solid #f4f4f542;border-radius:50%;animation:campaign-pulse 3.3s ease-in-out infinite;pointer-events:none}
+.campaign-node.is-current .campaign-node-disc {color:#f4f4f5;background:#2b2b30}
+.campaign-node.is-complete .campaign-node-ring {background:var(--road-ok)}
+.campaign-node.is-complete .campaign-node-disc {color:var(--road-ok);background:#1b2821}
+.campaign-node.is-selected .campaign-node-ring {outline:1px solid #d4d4d8;outline-offset:4px}
+.campaign-node-name {font-size:.95rem;font-weight:580;color:#d4d4d8;white-space:nowrap}
+.campaign-node.is-current .campaign-node-name,.campaign-node.is-selected .campaign-node-name {color:#fff}
+.campaign-node-count {font-size:.68rem;font-variant-numeric:tabular-nums;color:#888891}
+.campaign-node:hover .campaign-node-ring {transform:scale(1.075)}
+.campaign-node:hover .campaign-node-disc {color:#f4f4f5}
+.campaign-node:focus-visible {outline:0}
+.campaign-node:focus-visible .campaign-node-ring {outline:2px solid #fafafa;outline-offset:6px}
+@keyframes campaign-pulse {50%{opacity:.25;transform:scale(1.11)}}
+.campaign-footer {border-top:1px solid #29292e;display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:1rem 1.4rem;background:#171719}
+.campaign-next-text {display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.campaign-next-text strong {font-size:1.05rem;letter-spacing:-.02em;line-height:1.3;font-weight:550;overflow-wrap:anywhere}
+.campaign-continue {display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-size:.81rem;flex:none}
+.road-skills {scroll-margin-top:1rem}
+.road-skills-heading {display:flex;justify-content:space-between;align-items:flex-end;gap:.8rem;margin:.5rem 0 .6rem}
+.road-skills-heading h2 {margin:.3rem 0 0;font-size:clamp(1.4rem,2.5vw,1.8rem);letter-spacing:-.04em;line-height:1.2;font-weight:600}
+.road-view-switch {display:flex;align-items:center;gap:.15rem;padding:3px;border:1px solid var(--road-line);background:#131315;border-radius:8px;flex:none}
+.road-view-switch button {border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:transparent;color:#9b9ba4;border-radius:5px;padding:.45rem .6rem;font-size:.77rem;line-height:1.2}
+.road-view-switch button.selected {background:#29292d;border-color:#3b3b40;color:#f4f4f5}
+.road-view-switch button:hover:not(.selected) {color:#f4f4f5}
+.road-phase-context {display:flex;align-items:baseline;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;margin:0 0 1rem;color:#a1a1aa;font-size:.78rem}
+.road-phase-context p {margin:0;line-height:1.5}
+.road-phase-context>span {font:400 .68rem/1.5 var(--road-mono)}
+.skill-workspace {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(245px,1fr);border:1px solid var(--road-line);border-radius:14px;background:#111113;overflow:hidden;min-width:0}
+.skill-tree-pane {min-width:0;display:flex;flex-direction:column;border-right:1px solid var(--road-line);background:#131315}
+.skill-tree-header {display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.78rem .9rem;border-bottom:1px solid #29292d;background:#18181b}
+.skill-legend {display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;color:#a1a1aa;font-size:.66rem}
+.skill-legend span {display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap}
+.skill-legend i {width:7px;height:7px;border:1px solid #777780;border-radius:50%;display:inline-block}
+.skill-legend .legend-current {background:#d4d4d8;border-color:#d4d4d8}
+.skill-legend .legend-validated {background:var(--road-ok);border-color:var(--road-ok)}
+.skill-tree-graph {margin:1rem .65rem 0;position:relative;isolation:isolate;min-width:0;background-image:radial-gradient(#37373d 0.65px,transparent 0.65px);background-size:19px 19px}
+.skill-tree-links {display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.skill-tree-links path {fill:none;stroke-width:1.35;vector-effect:non-scaling-stroke}
+.skill-link {stroke:#424249}
+.skill-link-complete {stroke:var(--road-ok)}
+.skill-node {position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:0;border:0;background:transparent;text-align:center;color:#a1a1aa;line-height:1.2;min-width:0;cursor:pointer}
+.skill-node-symbol {display:grid;place-items:center;width:50px;height:50px;flex:none;color:#a1a1aa;border:1px solid #494951;border-radius:50%;background:#1b1b1e;position:relative;transition:transform 180ms ease,background 180ms ease,color 180ms ease}
+.skill-node-symbol::before {position:absolute;inset:-6px;border-radius:inherit;content:"";border:1px solid transparent;pointer-events:none}
+.skill-node.current .skill-node-symbol {color:#f4f4f5;background:#28282d;border-color:#d4d4d8;box-shadow:0 0 20px #f4f4f51a}
+.skill-node.current .skill-node-symbol::before {border-color:#d4d4d84a;animation:campaign-pulse 3s ease-in-out infinite}
+.skill-node.selected .skill-node-symbol {outline:1px solid #f4f4f5;outline-offset:4px}
+.skill-node.validated .skill-node-symbol {color:var(--road-ok);border-color:#6eac8e;background:#1c2a22}
+.skill-node.boss .skill-node-symbol {border-color:#7f7059;color:var(--road-boss);background:#25221e;border-radius:14px}
+.skill-node.boss.validated .skill-node-symbol {color:var(--road-ok);border-color:var(--road-ok);background:#1c2a22}
+.skill-node:hover .skill-node-symbol {transform:scale(1.065);color:#f4f4f5}
+.skill-node:focus-visible {outline:0}
+.skill-node:focus-visible .skill-node-symbol {outline:2px solid #f4f4f5;outline-offset:4px}
+.skill-node-title {font-size:.79rem;font-weight:500;line-height:1.3;color:#c4c4cc;background:#131315e8;border-radius:4px;padding:.1rem .35rem;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.skill-node.selected .skill-node-title,.skill-node.current .skill-node-title {color:#f4f4f5;font-weight:550}
+.skill-node-reward {font:400 .62rem/1.2 var(--road-mono);color:#93939b;background:#131315ef;padding:0 .22rem;border-radius:3px}
+.skill-node.validated .skill-node-reward {color:var(--road-ok)}
+.skill-node.boss:not(.validated) .skill-node-reward {color:var(--road-boss)}
+.skill-tree-footer {display:flex;align-items:center;gap:.4rem;margin-top:auto;border-top:1px solid #29292d;padding:.65rem .9rem;color:#8f8f99;font-size:.68rem;line-height:1.5}
+.skill-tree-footer svg {flex:none}
+.skill-detail {padding:1.25rem 1.15rem;min-width:0;background:linear-gradient(150deg,#18181b,#131315 65%);scroll-margin-top:1rem}
+.skill-detail-top {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:1.2rem}
+.skill-detail-icon {display:grid;place-items:center;width:54px;height:54px;border:1px solid #44444b;border-radius:12px;color:#d4d4d8;background:#222226;flex:none}
+.skill-detail-icon.validated {color:var(--road-ok);background:#1b2821;border-color:#435f50}
+.boss-detail .skill-detail-icon:not(.validated) {color:var(--road-boss);background:#25221e;border-color:#625541}
+.skill-detail-state {font:500 .65rem/1.4 var(--road-mono);color:#b7b7bf;text-align:right}
+.skill-detail-state.validated {color:var(--road-ok)}
+.boss-detail .skill-detail-state:not(.validated) {color:var(--road-boss)}
+.skill-detail-chapter {font-size:.75rem;color:#a1a1aa;margin:0 0 .35rem}
+.skill-detail h3 {font-size:clamp(1.2rem,2.2vw,1.52rem);font-weight:580;letter-spacing:-.04em;line-height:1.3;margin:0 0 .7rem;color:#f4f4f5;overflow-wrap:anywhere}
+.skill-detail-meta {display:flex;justify-content:space-between;gap:.4rem;flex-wrap:wrap;font:500 .75rem/1.45 var(--road-mono);color:#c4c4cc;padding-bottom:1.1rem;border-bottom:1px solid #343439}
+.skill-evidence {padding:1rem 0}
+.skill-evidence h4 {font-size:.79rem;font-weight:600;color:#b8b8c0;margin:0 0 .45rem}
+.skill-evidence p {font-size:.88rem;line-height:1.65;color:#d4d4d8;margin:0;overflow-wrap:anywhere}
+.skill-boss-note {display:flex;align-items:flex-start;gap:.45rem;color:#bfae92;font-size:.75rem;line-height:1.5;margin:.1rem 0 .9rem}
+.skill-boss-note svg {flex:none}
+.skill-actions {display:grid;gap:.5rem;margin-top:.35rem}
+.skill-actions button {display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:.83rem;line-height:1.35;white-space:normal;text-align:center}
+.skill-actions button svg {flex:none}
+.skill-actions .validate-skill:hover {color:var(--road-ok);border-color:#526f5d}
+.skill-detail-foot {font-size:.73rem;line-height:1.6;color:#91919b;margin:.95rem 0 0}
+@media(max-width:1050px){.skill-workspace {grid-template-columns:minmax(0,1.5fr) minmax(225px,1fr)}.campaign-header,.campaign-footer {padding-inline:1rem}}
+@media(max-width:750px){
+  .campaign-header {padding:.85rem .85rem .7rem;gap:.75rem;align-items:flex-start;flex-wrap:wrap}
+  .campaign-level {gap:.6rem}
+  .campaign-level-emblem {width:44px;height:44px}
+  .campaign-xp {width:100%;min-width:0}
+  .campaign-xp p {font-size:.65rem}
+  .campaign-footer {padding:.8rem;align-items:flex-start;flex-wrap:wrap}
+  .campaign-next-text {width:100%}
+  .campaign-next-text strong {font-size:.98rem}
+  .campaign-continue {width:100%;padding:.65rem}
+  .campaign-map {border-radius:13px;margin-bottom:1.35rem}
+  .campaign-landscape {min-width:600px}
+  .campaign-node-name {font-size:.85rem}
+  .road-skills-heading {align-items:flex-start;flex-wrap:wrap}
+  .road-skills-heading h2 {font-size:1.45rem}
+  .road-skills-heading .road-mono {font-size:.64rem}
+  .skill-workspace {display:flex;flex-direction:column}
+  .skill-tree-pane {border-right:0;border-bottom:1px solid var(--road-line)}
+  .skill-detail {padding:1.1rem}
+  .skill-tree-graph {margin-inline:.45rem}
+  .skill-tree-header {padding:.7rem .75rem}
+  .skill-node-title {font-size:.76rem}
+}
+@media(prefers-reduced-motion:reduce){.campaign-node.is-current .campaign-node-ring::after,.skill-node.current .skill-node-symbol::before {animation:none}.campaign-node-ring,.campaign-node-disc,.skill-node-symbol,.route-complete {transition:none}}
+/* Keep the detail panel readable when exploring the lower part of a large tree. */
+.skill-workspace {overflow:visible}
+.skill-tree-pane {border-radius:13px 0 0 13px;overflow:hidden}
+.skill-detail {border-radius:0 13px 13px 0}
+.skill-detail-inner {position:sticky;top:1rem}
+@media(max-width:750px){
+  .skill-tree-pane {border-radius:13px 13px 0 0}
+  .skill-detail {border-radius:0 0 13px 13px}
+  .skill-detail-inner {position:static}
+}
