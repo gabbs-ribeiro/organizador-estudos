@@ -2,6 +2,22 @@ import { addDays, iso, DIAS } from './util.js'
 
 export const progressPercent = (value, target) => target > 0 ? Math.min(100, Math.max(0, Math.round(value / target * 100))) : 0
 
+// The two sand levels complement one another. A triangular chamber needs a
+// non-linear height to make the amount of sand (rather than its height) meaningful.
+export function hourglassProgress(value, target) {
+  const actual = Math.max(0, Number(value) || 0)
+  const planned = Math.max(0, Number(target) || 0)
+  const hasTarget = planned > 0
+  const ratio = hasTarget ? Math.min(1, actual / planned) : 0
+  const upper = hasTarget ? Math.sqrt(1 - ratio) : 0
+  return {
+    hasTarget, ratio, percent: Math.round(ratio * 100),
+    upper, lower: hasTarget ? 1 - upper : 0,
+    remaining: Math.max(0, planned - actual),
+    reached: hasTarget && actual >= planned,
+  }
+}
+
 // Compare the same elapsed portion of both weeks, not a partial week to a full one.
 export function weeklyMomentum(tasks, logs, start, today, todayPractice = null) {
   const recorded = new Map()

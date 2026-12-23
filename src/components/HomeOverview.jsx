@@ -1,6 +1,7 @@
+import { useId } from 'react'
 import { MetricIcon, Meter } from './Momentum'
 import { fmtMin } from '../lib/util'
-import { progressPercent } from '../lib/momentum'
+import { progressPercent, hourglassProgress } from '../lib/momentum'
 import '../pages/home-overview.css'
 
 function PhaseTrack({position}){
@@ -27,23 +28,63 @@ function PhaseTrack({position}){
   </div>
 }
 
+const GLASS = 'M24 18 H126 C126 62 111 82 80 108 Q76 112 80 116 C111 142 126 162 126 206 H24 C24 162 39 142 70 116 Q74 112 70 108 C39 82 24 62 24 18 Z'
+
+function StudyHourglass({progress}){
+  const id=useId(), clip=id+'-glass', shade=id+'-glass-shade', upper=id+'-upper', lower=id+'-lower', grains=id+'-grains'
+  const {hasTarget,percent,upper:topLevel,lower:bottomLevel,ratio}=progress
+  const topHeight=94*topLevel, bottomHeight=94*bottomLevel
+  return <div className={'home-hourglass'+(hasTarget?'':' no-target')}>
+    <svg className="home-hourglass-visual" viewBox="0 0 150 224"
+      role={hasTarget?'progressbar':'img'}
+      aria-label={hasTarget?'Tempo registrado nas atividades frente ao previsto':'Ampulheta sem duração planejada'}
+      aria-valuemin={hasTarget?0:undefined} aria-valuemax={hasTarget?100:undefined} aria-valuenow={hasTarget?percent:undefined}
+      aria-valuetext={hasTarget?percent+'% do previsto':undefined}>
+      <defs>
+        <clipPath id={clip}><path d={GLASS}/></clipPath>
+        <linearGradient id={shade} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#303832" stopOpacity=".58"/><stop offset="1" stopColor="#141a17" stopOpacity=".35"/></linearGradient>
+        <linearGradient id={upper} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#737e75" stopOpacity=".69"/><stop offset="1" stopColor="#414b44" stopOpacity=".85"/></linearGradient>
+        <linearGradient id={lower} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#a2d2b5"/><stop offset="1" stopColor="#568166"/></linearGradient>
+        <pattern id={grains} width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.3" r=".55" fill="#e4ece5" opacity=".24"/><circle cx="4" cy="3.8" r=".4" fill="#e4ece5" opacity=".17"/></pattern>
+      </defs>
+      <path d={GLASS} fill={`url(#${shade})`}/>
+      <g clipPath={`url(#${clip})`}>
+        <rect className="home-sand" x="22" y={112-topHeight} width="106" height={topHeight} fill={`url(#${upper})`}/>
+        <rect className="home-sand" x="22" y={112-topHeight} width="106" height={topHeight} fill={`url(#${grains})`}/>
+        <rect className="home-sand home-sand-completed" x="22" y={206-bottomHeight} width="106" height={bottomHeight} fill={`url(#${lower})`}/>
+        <rect className="home-sand" x="22" y={206-bottomHeight} width="106" height={bottomHeight} fill={`url(#${grains})`}/>
+        {hasTarget&&ratio>0&&ratio<1&&<circle cx="75" cy="112" r="1.6" className="home-sand-grain"/>}
+      </g>
+      <path className="home-glass-outline" d={GLASS}/>
+      <path className="home-glass-reflection" d="M31 25 C31 58 44 80 68 104 M82 120 C106 144 118 166 119 198"/>
+      <path className="home-glass-rim" d="M18 17 H132 M18 207 H132"/>
+    </svg>
+    <span className="home-hourglass-label">{hasTarget?<><strong>{percent}%</strong><span>do previsto</span></>:<span>Sem previsão</span>}</span>
+  </div>
+}
+
 export default function HomeOverview({taskMinutes,practiceMinutes,planned,position,roadReady,scheduled,busy,onPlan,onRoadmap,finished,taskCount,reviewReady,due,reviewed,onReview}){
   const total=taskMinutes+practiceMinutes
   const hours=Math.floor(total/60), minutes=String(total%60).padStart(2,'0')
   const agendaPct=progressPercent(finished,taskCount), agendaDone=taskCount>0&&finished===taskCount
   const reviewDone=reviewReady&&due===0&&reviewed>0
+  const studyProgress=hourglassProgress(taskMinutes,planned)
   const {next,phase}=position
   return <section className="home-overview" aria-label="Seu estudo e roadmap">
     <div className="home-overview-main">
       <article className="home-study-hero">
-        <div className="home-overview-heading"><h2>Estudo hoje</h2><MetricIcon name="time"/></div>
-        <div className="home-study-number" aria-label={`${hours} horas e ${minutes} minutos de estudo registrado`}><strong><span>{hours}<small>h</small></span><span>{minutes}<small>min</small></span></strong></div>
-        <p className="home-study-caption">Tempo de estudo registrado</p>
-        <div className="home-study-breakdown"><div><span>Atividades</span><strong>{fmtMin(taskMinutes)}</strong></div><div><span>Prática</span><strong>{fmtMin(practiceMinutes)}</strong></div></div>
-        <div className="home-study-progress">
-          <div className="home-progress-label"><span>{planned>0?'Tempo previsto nas atividades':'Sem duração planejada'}</span><strong>{planned>0?fmtMin(planned):'—'}</strong></div>
-          {planned>0&&<><Meter value={taskMinutes} target={planned} label="Tempo de atividades frente ao planejado"/><div className="home-progress-foot"><span>{progressPercent(taskMinutes,planned)}% do tempo previsto</span><span>{taskMinutes>=planned?'Tempo previsto atingido':fmtMin(planned-taskMinutes)+' até o previsto'}</span></div></>}
+        <div className="home-overview-heading"><h2>Estudo hoje</h2></div>
+        <div className="home-study-main">
+          <div className="home-study-copy">
+            <div className={'home-study-number'+(hours>=10?' long':'')} aria-label={`${hours} horas e ${minutes} minutos de estudo registrado`}><strong><span>{hours}<small>h</small></span><span>{minutes}<small>min</small></span></strong></div>
+            <p className="home-study-caption">Tempo de estudo registrado</p>
+            <div className="home-study-plan">
+              {studyProgress.hasTarget?<><span>{studyProgress.reached?'Tempo previsto atingido':'Tempo restante nas atividades'}</span>{!studyProgress.reached&&<strong>{fmtMin(studyProgress.remaining)}</strong>}<small>{fmtMin(planned)} previstos nas atividades</small></>:<span>Sem duração planejada nas atividades</span>}
+            </div>
+          </div>
+          <StudyHourglass progress={studyProgress}/>
         </div>
+        <div className="home-study-breakdown"><div><span>Atividades</span><strong>{fmtMin(taskMinutes)}</strong></div><div><span>Prática</span><strong>{fmtMin(practiceMinutes)}</strong></div></div>
       </article>
       <article className="home-road-hero">
         <div className="home-overview-heading"><h2>Meu roadmap</h2><button className="home-text-link" onClick={onRoadmap}>Ver roadmap <span aria-hidden="true">↗</span></button></div>
