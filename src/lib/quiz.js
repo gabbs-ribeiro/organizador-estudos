@@ -85,3 +85,17 @@ export function reviewPatch(q, correct, now = today()) {
   }
   return patch
 }
+
+// The runner can only label a daily answer as passed/failed when that result
+// was recorded in this view. Historical rows have no last-correct field.
+export function reviewRun(list, session, picked, results, now = today()) {
+  const current = picked?.q || session[0]
+  const resultOf = q => results[q.id]?.date === now ? results[q.id].ok : undefined
+  const done = list.filter(q => q.last_answered === now && q.id !== current?.id)
+  const rows = done.map(q => ({ q, status: resultOf(q) === true ? 'passed' : resultOf(q) === false ? 'failed' : 'answered' }))
+  if (current) rows.push({ q: current, status: picked ? (picked.ok ? 'passed' : 'failed') : 'running', current: true })
+  for (const q of session) if (q.id !== current?.id && !done.some(d=>d.id===q.id)) rows.push({ q, status:'pending' })
+  const passed = rows.filter(r=>r.status==='passed').length
+  const failed = rows.filter(r=>r.status==='failed').length
+  return { rows, passed, failed, answered: rows.filter(r=>r.status==='answered').length, pending: rows.filter(r=>r.status==='pending'||r.status==='running').length }
+}

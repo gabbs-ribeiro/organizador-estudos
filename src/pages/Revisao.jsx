@@ -2,11 +2,20 @@ import { useCallback, useEffect, useState } from 'react'
 import { Meter, MetricIcon } from '../components/Momentum'
 import PageSkeleton from '../components/PageSkeleton'
 import { notebook, quiz, gerarPerguntas, reviewGeneration } from '../services/api'
-import { dueSession, dailySession, reviewPatch } from '../lib/quiz'
+import { dueSession, dailySession, reviewPatch, reviewRun } from '../lib/quiz'
 import { useReviewGeneration, jobLabel, jobActive } from '../lib/reviewGeneration'
 import { today } from '../lib/util'
+import CodingIcon from '../components/CodingIcon'
+import './coding-workspace.css'
 
 const dmy = (d) => (d ? d.split('-').reverse().join('/') : '')
+const RUN_STATUS = {
+  passed: ['check','PASS','Acertou'],
+  failed: ['x','REVIEW','Revisar amanhã'],
+  answered: ['check','DONE','Respondida hoje'],
+  running: ['play','RUN','Em andamento'],
+  pending: ['clock','WAIT','Aguardando'],
+}
 const EMPTY = { note_id: '', question: '', options: ['', '', '', ''], correct: 0, explanation: '' }
 
 export default function Revisao({active=true}) {
@@ -17,6 +26,7 @@ export default function Revisao({active=true}) {
   const [limit, setLimit] = useState(5)
   const [extra,setExtra] = useState(false)
   const [mode, setMode] = useState('estudar'), [picked, setPicked] = useState(null)
+  const [results,setResults]=useState({})
   const [search, setSearch] = useState('')
   const [noteId, setNoteId] = useState(''), [busy, setBusy] = useState(false), [form, setForm] = useState(EMPTY)
 
@@ -39,6 +49,7 @@ export default function Revisao({active=true}) {
   const { session, answered, total } = extra ? dailySession(qs, notes, today(), limit) : scheduled
   const due = scheduled.due
   const current = picked ? picked.q : session[0]
+  const run = reviewRun(qs,session,picked,results)
   const activeJobs=(generation?.jobs||[]).filter(jobActive)
   const chosenJob=generation?.jobs.find(j=>j.note_id===chosen)
 
@@ -46,7 +57,7 @@ export default function Revisao({active=true}) {
     if (picked || busy || !session.length) return
     const q = session[0], ok = i === q.correct, patch = reviewPatch(q, ok)
     setBusy(true); setErr('')
-    try { const saved = await quiz.update(q.id, patch); setQs((l) => l.map((x) => (x.id === q.id ? saved : x))); setPicked({ q, i, ok, days: patch.interval_days, early: q.next_review > today() && ok }) }
+    try { const saved = await quiz.update(q.id, patch); setQs((l) => l.map((x) => (x.id === q.id ? saved : x))); setResults(prev=>({...prev,[q.id]:{date:patch.last_answered,ok}})); setPicked({ q, i, ok, days: patch.interval_days, early: q.next_review > today() && ok }) }
     catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   const guard = async (fn) => { setErr(''); try { await fn(); await load() } catch (e) { setErr(e.message) } }
@@ -88,42 +99,70 @@ export default function Revisao({active=true}) {
     </select>)
 
   return (
-    <>
-      <div className="row between wrap"><h1>Revisão</h1>
+    <div className="coding-review">
+      <div className="row between wrap review-page-heading"><div><span className="wk-eyebrow">Repetição espaçada</span><h1>Revisão</h1></div>
         <div className="row"><button className={mode === 'estudar' ? 'primary' : 'ghost'} onClick={() => setMode('estudar')}>Estudar</button>
           <button className={mode === 'perguntas' ? 'primary' : 'ghost'} onClick={() => setMode('perguntas')}>Perguntas</button></div></div>
       {err && <p role="alert" className="err">{err}</p>}
       {notice&&<p role="status" className="ok">{notice}</p>}
       {generationError&&<p className="muted small">Não foi possível carregar a fila: {generationError}</p>}
-      {generation?.available&&<section className="card prod-generation-head">
+      {generation?.available&&<section className="card prod-generation-head runner-generation">
         <div><h2>Geração automática</h2><p className="muted small">{generation.demo?'Simulação local; nenhuma chamada ao Gemini.':'Coloca novas anotações na fila ao salvar, sem esperar pela IA.'}</p></div>
         <label className="prod-toggle"><input type="checkbox" checked={generation.enabled} disabled={generationBusy} onChange={e=>toggleAutomatic(e.target.checked)}/><span>{generation.enabled?'Ativada':'Desativada'}</span></label>
         {activeJobs.length>0&&<p className="small" role="status">{activeJobs.length} anotação(ões) aguardando ou em processamento. Você pode fechar o app.</p>}
       </section>}
 
-      {mode === 'estudar' && <section className="card prod-review-overview"><div className="tone-green"><span className="muted small">Respondidas hoje</span><strong className="review-count">{answered}</strong></div><div className="tone-amber"><span className="muted small">Revisões previstas</span><strong className="review-count">{due}</strong></div><div><label className="muted small" htmlFor="review-limit">Limite desta sessão</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div><label className="prod-check prod-review-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label></section>}
-      {mode === 'estudar' && (current ? (
-        <section className="card review-session tone-amber">
-          <p className="muted small">{picked ? answered : answered + 1} de {total} hoje{noteTitle(current.note_id) ? ` · ${noteTitle(current.note_id)}` : ''}</p>
-          <Meter value={answered} target={total} label="Progresso desta sessão de revisão" tone="amber"/>
-          {current.next_review > today() && <p className="small muted">Treino antecipado · não adia a revisão prevista</p>}<h2>{current.question}</h2>
-          <div className="rv-opts">
-            {current.options.map((o, i) => {
-              const cls = picked ? (i === current.correct ? ' good' : i === picked.i ? ' bad' : '') : ''
-              return <button key={i} className={`rv-opt${cls}`} disabled={!!picked || busy} onClick={() => answer(i)}>{o}</button>
-            })}
+      {mode === 'estudar' && <section className="review-runner">
+        <header className="runner-bar"><span><CodingIcon name="terminal" size={16}/> review --today</span><span className="runner-bar-status"><i/>{current?'Sessão ativa':'Sem questões na sessão'}</span></header>
+        <div className="runner-summary">
+          <div><span>Respondidas hoje</span><strong>{answered}<small> / {total}</small></strong></div>
+          <div><span>Revisões previstas</span><strong>{due}</strong></div>
+          <div className="runner-limit"><label htmlFor="review-limit">Limite diário</label><select id="review-limit" value={limit} onChange={e=>setLimit(+e.target.value)}><option value={5}>5 questões</option><option value={10}>10 questões</option><option value={20}>20 questões</option></select></div>
+        </div>
+        <label className="prod-check runner-extra"><input type="checkbox" checked={extra} onChange={e=>setExtra(e.target.checked)}/> Completar com treino extra se faltarem questões previstas</label>
+        <div className="runner-workspace">
+          <aside className="runner-queue" aria-label="Questões da sessão">
+            <div className="runner-queue-head"><span>TESTES DE CONHECIMENTO</span><small>{run.rows.length}</small></div>
+            <div className="runner-totals">
+              <span className="passed"><CodingIcon name="check" size={14}/>{run.passed} acertos</span>
+              <span className="failed"><CodingIcon name="x" size={14}/>{run.failed} erros</span>
+              <span><CodingIcon name="clock" size={14}/>{run.pending} restantes</span>
+              {run.answered>0&&<span>{run.answered} já respondidas</span>}
+            </div>
+            <ol className="runner-list">
+              {run.rows.map(({q,status,current:isCurrent},i)=><li key={q.id} className={'runner-case '+status+(isCurrent?' current':'')} aria-current={isCurrent?'step':undefined}>
+                <span className="runner-case-icon"><CodingIcon name={RUN_STATUS[status][0]} size={16}/></span>
+                <span className="runner-case-content"><span className="runner-case-title">{String(i+1).padStart(2,'0')}. {q.question}</span><small>{RUN_STATUS[status][1]} · {RUN_STATUS[status][2]}</small></span>
+              </li>)}
+              {run.rows.length===0&&<li className="runner-empty">Nenhuma questão nesta sessão.</li>}
+            </ol>
+          </aside>
+          <div className="runner-main">
+            <div className="runner-file"><CodingIcon name="file" size={16}/><span>{current?(noteTitle(current.note_id)||'Questão sem anotação'):'Resultado da sessão'}</span><span className="runner-step">{current?`test ${String(picked?answered:answered+1).padStart(2,'0')} / ${String(total).padStart(2,'0')}`:`${answered} / ${total}`}</span></div>
+            <Meter value={answered} target={total} label="Progresso desta sessão de revisão"/>
+            {current?<div className="runner-question">
+              <div className={'runner-question-kicker '+(picked?(picked.ok?'passed':'failed'):'running')}>{picked?(picked.ok?'✓ PASS':'× REVIEW'):'› RUNNING'}{current.next_review>today()&&<span> · Treino antecipado</span>}</div>
+              <h2>{current.question}</h2>
+              {current.next_review>today()&&!picked&&<p className="small muted">Não adia a revisão prevista se acertar.</p>}
+              <div className="rv-opts">
+                {current.options.map((o,i)=>{
+                  const cls=picked?(i===current.correct?' good':i===picked.i?' bad':''):''
+                  return <button key={i} className={`rv-opt${cls}`} disabled={!!picked||busy} onClick={()=>answer(i)}><span className="runner-option-letter">{String.fromCharCode(65+i)}</span><span>{o}</span>{picked&&i===current.correct&&<CodingIcon name="check"/>}{picked&&i===picked.i&&!picked.ok&&<CodingIcon name="x"/>}</button>
+                })}
+              </div>
+              {picked&&<>
+                <div className={'runner-feedback '+(picked.ok?'passed':'failed')} role="status"><CodingIcon name={picked.ok?'check':'x'} size={20}/><div><strong>{picked.ok?'PASS · Acertou!':'REVIEW · Vamos reforçar'}</strong><p>{picked.ok?(picked.early?'A revisão prevista foi mantida.':`Esta questão volta em ${picked.days} dias.`):'Esta questão volta amanhã, para reforçar o conceito.'}</p></div></div>
+                {current.explanation&&<div className="runner-explanation"><b>// Explicação</b><p>{current.explanation}</p></div>}
+                <div className="runner-next"><button className="primary" autoFocus onClick={()=>setPicked(null)}>{session.length?'Próxima questão →':'Finalizar sessão →'}</button></div>
+              </>}
+            </div>:<div className="runner-finished">
+              <CodingIcon name={answered>0&&!due?'check':'terminal'} size={39}/>
+              {qs.length===0?<><h2>Nenhuma pergunta ainda</h2><p>Crie perguntas ou gere a partir do Caderno.</p><button className="primary" onClick={()=>setMode('perguntas')}>Abrir perguntas</button></>:answered>0?<><h2>Sessão concluída</h2><p>{answered} {answered===1?'pergunta respondida':'perguntas respondidas'} hoje. {due>0?'Ainda há questões previstas; aumente o limite se quiser continuar.':'Você revisou tudo que estava previsto. As questões voltam na data certa.'}</p></>:<><h2>Revisão em dia</h2><p>Nenhuma pergunta vence hoje. Volte amanhã.</p></>}
+            </div>}
           </div>
-          {picked && <>
-            <div className={'review-feedback '+(picked.ok?'correct':'incorrect')} role="status"><span className="metric-icon"><MetricIcon name={picked.ok?'check':'review'}/></span><div><strong>{picked.ok?'Acertou!':'Mais uma oportunidade de aprender'}</strong><p>{picked.ok?(picked.early?'A revisão prevista foi mantida.':`Esta questão volta em ${picked.days} dias.`):'Esta questão volta amanhã, para reforçar o conceito.'}</p></div></div>
-            {current.explanation && <div className="rv-exp"><b>Explicação</b><p>{current.explanation}</p></div>}
-            <div className="row" style={{ justifyContent: 'flex-end', marginTop: '.8rem' }}><button className="primary" autoFocus onClick={() => setPicked(null)}>Próxima</button></div></>}
-        </section>
-      ) : (
-        <section className={'card'+(answered>0&&!due?' review-finished':'')}>
-          {qs.length === 0 ? <p className="empty">Você ainda não tem perguntas. Abra “Perguntas” para criar ou gerar com IA a partir do Caderno.</p>
-            : answered > 0 ? <><div className="row"><span className="metric-icon tone-green"><MetricIcon name="check"/></span><h2>Sessão concluída</h2></div><Meter value={answered} target={total} label="Sessão concluída" tone="green"/><p className="muted">{answered} {answered === 1 ? 'pergunta respondida' : 'perguntas respondidas'} hoje. {due > 0 ? 'Ainda há questões previstas; aumente o limite se quiser continuar.' : 'Você revisou tudo que estava previsto. As questões voltam na data certa.'}</p></>
-            : <p className="empty">Nenhuma pergunta vence hoje. Volte amanhã.</p>}
-        </section>))}
+        </div>
+        <footer className="runner-footer"><span><CodingIcon name="terminal" size={14}/> {picked?(picked.ok?'Resultado registrado':'Revisão agendada para amanhã'):current?'Aguardando sua resposta':answered?'Sessão encerrada':'Aguardando próximas revisões'}</span><span>{answered} respondidas hoje</span></footer>
+      </section>}
 
       {mode === 'perguntas' && <>
         <section className="card">
@@ -154,6 +193,6 @@ export default function Revisao({active=true}) {
             <button className="x" aria-label="Excluir pergunta" onClick={() => window.confirm('Excluir esta pergunta?') && guard(() => quiz.remove(q.id))}>×</button>
           </div>))}
       </>}
-    </>
+    </div>
   )
 }
