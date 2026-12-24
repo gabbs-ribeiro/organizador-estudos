@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BOARD_WIDTH, BOARD_HEIGHT, BOARD_COLORS, BOARD_TEXT_LINE, boardHeight, layoutBoardText, wrapBoardText, editBoardText, boardKey, readBoard, point, distance, bounds, pathData, arrowHead, moveElement, boardHasContent, boardStudyText, isBoardImage, renderBoardPng } from '../src/lib/focusBoard.js'
+import { BOARD_WIDTH, BOARD_HEIGHT, BOARD_COLORS, BOARD_TEXT_LINE, boardHeight, layoutBoardText, wrapBoardText, editBoardText, elementBounds, resizeElement, scaleText, MIN_FONT_SIZE, MAX_FONT_SIZE, emptyBook, readBoardBook, addBoardPage, goToPage, updateBoardPage, bookHasContent, bookStudyText, boardKey, readBoard, point, distance, bounds, pathData, arrowHead, moveElement, boardHasContent, boardStudyText, isBoardImage, renderBoardPng } from '../src/lib/focusBoard.js'
 
 const color=BOARD_COLORS[0]
 const pen={id:'1',type:'pen',color,width:3,points:[{x:10,y:20},{x:55,y:60}]}
@@ -108,4 +108,97 @@ test('expanded PNG export includes every line at the same position as the board'
   assert.deepEqual(drawn.map(c=>c[1]),layout.lines)
   assert.deepEqual(drawn.at(-1),['fillText','última linha',layout.x,layout.y+(layout.lines.length-1)*BOARD_TEXT_LINE])
   assert.ok(drawn.at(-1)[3]<canvas.height)
+})
+
+test('legacy drafts migrate to page one and every page is restored independently',()=>{
+  const key=boardKey('user','activity'),store=new Map([[key,JSON.stringify(sample)]])
+  const storage={getItem:k=>store.get(k)}
+  let book=readBoardBook(storage,key)
+  assert.equal(book.activePage,0)
+  assert.deepEqual(book.pages,[sample])
+  book=addBoardPage(book)
+  assert.equal(book.activePage,1)
+  assert.deepEqual(book.pages[1],{elements:[],notes:''})
+  const second={elements:[arrow],notes:'Pseudocódigo da página 2'}
+  book=updateBoardPage(book,second)
+  assert.deepEqual(book.pages[0],sample)
+  assert.deepEqual(book.pages[1],second)
+  const previous=goToPage(book,0)
+  assert.equal(previous.pages,book.pages)
+  assert.deepEqual(previous.pages[previous.activePage],sample)
+  book=addBoardPage(previous)
+  assert.equal(book.activePage,2)
+  assert.equal(book.pages.length,3)
+  book=goToPage(book,1)
+  store.set(key,JSON.stringify(book))
+  assert.deepEqual(readBoardBook(storage,key),book)
+  assert.deepEqual(readBoard(storage,key),second)
+  assert.deepEqual(readBoardBook(storage,boardKey('another','activity')),emptyBook())
+  assert.equal(goToPage(book,-1),book)
+  assert.equal(goToPage(book,99),book)
+  assert.ok(bookHasContent(book))
+  assert.match(bookStudyText(book),/Página 1/)
+  assert.match(bookStudyText(book),/Página 2\nPseudocódigo da página 2/)
+  assert.ok(!bookStudyText(book).includes('Página 3'))
+  const invalidActive={...book,activePage:99}
+  store.set(key,JSON.stringify(invalidActive))
+  assert.equal(readBoardBook(storage,key).activePage,2)
+})
+
+test('rectangle corners resize width and height, preserving the opposite corner',()=>{
+  const grown=resizeElement(rect,'se',80,20)
+  assert.deepEqual(grown.start,rect.start)
+  assert.deepEqual(grown.end,{x:180,y:140})
+  const fromTop=resizeElement(rect,'nw',-10,-20)
+  assert.deepEqual(fromTop.start,{x:10,y:20})
+  assert.deepEqual(fromTop.end,rect.end)
+  const shrunk=resizeElement(rect,'se',-1000,-1000)
+  const r=bounds(shrunk.start,shrunk.end)
+  assert.ok(r.width>=8&&r.height>=8)
+  assert.deepEqual(rect.end,{x:100,y:120})
+})
+
+test('arrow endpoints can be resized and pen strokes scale proportionally',()=>{
+  const changed=resizeElement(arrow,'end',30,50)
+  assert.deepEqual(changed.start,arrow.start)
+  assert.deepEqual(changed.end,{x:150,y:90})
+  assert.equal(resizeElement(arrow,'end',-80,0),arrow)
+  const stroke={...pen,points:[{x:100,y:100},{x:140,y:120},{x:180,y:140}]}
+  const scaled=resizeElement(stroke,'se',80,40)
+  assert.deepEqual(scaled.points,[{x:100,y:100},{x:180,y:140},{x:260,y:180}])
+  assert.ok(scaled.width>stroke.width)
+  assert.deepEqual(readBoard({getItem:()=>JSON.stringify({elements:[scaled],notes:''})},'draft').elements,[scaled])
+  const dot={...pen,points:[{x:100,y:100}]}
+  assert.ok(resizeElement(dot,'se',30,30).width>dot.width)
+})
+
+test('text corner resizing and font controls preserve content, move safely and survive reload',()=>{
+  const raw={...text,text:'if condição:\n    testar resultado\n'+('palavras ' .repeat(50))}
+  const initial=layoutBoardText(raw)
+  const grown=resizeElement(raw,'se',initial.width*.5,0,boardHeight([raw]))
+  assert.ok(layoutBoardText(grown).size>initial.size)
+  assert.equal(grown.id,raw.id)
+  assert.equal(grown.text,raw.text)
+  const shrunk=scaleText(grown,.5)
+  assert.ok(layoutBoardText(shrunk).size<layoutBoardText(grown).size)
+  assert.equal(layoutBoardText(scaleText(raw,100)).size,MAX_FONT_SIZE)
+  assert.equal(layoutBoardText(scaleText(raw,.0001)).size,MIN_FONT_SIZE)
+  assert.ok(layoutBoardText(grown).x+layoutBoardText(grown).width<=BOARD_WIDTH)
+  const moved=moveElement(grown,500,300,boardHeight([grown]))
+  assert.ok(layoutBoardText(moved).x+layoutBoardText(moved).width<=BOARD_WIDTH)
+  const edited=editBoardText([grown],grown.id,'novo texto')[0]
+  assert.equal(edited.fontSize,grown.fontSize)
+  assert.deepEqual(readBoard({getItem:()=>JSON.stringify({elements:[grown],notes:''})},'draft').elements,[grown])
+  assert.equal(elementBounds(grown).height,layoutBoardText(grown).height)
+})
+
+test('PNG uses resized font and line spacing, and only textual page content goes into review text',()=>{
+  const resized=scaleText({...text,text:'Primeira\nSegunda'},1.5)
+  const layout=layoutBoardText(resized),calls=[]
+  const canvas={getContext:()=>new Proxy({},{get:(_,prop)=>(...args)=>calls.push([prop,...args]),set:(_,prop,value)=>{calls.push([prop,value]);return true}}),toDataURL:()=>png}
+  assert.equal(renderBoardPng([resized],canvas),png)
+  assert.ok(calls.some(c=>c[0]==='font'&&String(c[1]).startsWith(layout.size+'px')))
+  assert.deepEqual(calls.filter(c=>c[0]==='fillText').map(c=>c[3]),[layout.y,layout.y+layout.lineHeight])
+  const book={...emptyBook(),pages:[{elements:[pen],notes:''},{elements:[resized],notes:'Notas'}]}
+  assert.equal(bookStudyText(book),'Página 2\nNotas\n\nPrimeira\nSegunda')
 })
