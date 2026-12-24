@@ -102,3 +102,24 @@
 .fb-scroll-controls span {flex:1}
 .fb-scroll-controls button {min-width:32px;padding:.3rem .5rem}
 .fb-canvas text {white-space:pre}
+/* Page navigation and selection handles. The timer and other tabs are unchanged. */
+.fb-pages {display:flex;align-items:center;gap:.38rem;padding:.15rem .9rem .65rem}
+.fb-page-arrow,.fb-new-page {display:flex;align-items:center;justify-content:center;gap:.3rem;color:#c8c8ca;background:#181819;border:1px solid #303033;border-radius:8px;height:32px;padding:.25rem .6rem;font-size:.75rem;white-space:nowrap}
+.fb-page-arrow {width:32px;flex:none;font-size:1.4rem;line-height:1}
+.fb-pages select {min-width:0;flex:1;background:#181819;border:1px solid #303033;border-radius:8px;padding:.35rem .5rem;font-size:.75rem;height:32px}
+.fb-new-page {border-color:#385348;color:#acd3bd;background:#1b2420}
+.fb-new-page span {font-size:1.1rem;line-height:1}
+.fb-page-arrow:hover:not(:disabled),.fb-new-page:hover:not(:disabled) {background:#29292c;color:#eee}
+.fb-page-arrow:disabled,.fb-new-page:disabled {opacity:.35;cursor:default}
+.fb-selection-outline {fill:none;stroke:#81cba8;stroke-width:1.2;stroke-dasharray:4 3}
+.fb-handle-square {fill:#d6e7df;stroke:#477c65;stroke-width:1}
+.fb-resize-handle:hover .fb-handle-square {fill:#81cba8;stroke:#eee}
+.fb-canvas .fb-resize-handle.handle-nw,.fb-canvas .fb-resize-handle.handle-se {cursor:nwse-resize}
+.fb-canvas .fb-resize-handle.handle-ne,.fb-canvas .fb-resize-handle.handle-sw {cursor:nesw-resize}
+.fb-canvas .fb-resize-handle.handle-start,.fb-canvas .fb-resize-handle.handle-end {cursor:crosshair}
+.fb-selection-tools {display:flex;align-items:center;gap:.38rem;flex-wrap:wrap;padding:.4rem .75rem;background:#151a17;border-bottom:1px solid #29332d;font-size:.73rem;color:#a9cdbb}
+.fb-selection-tools>span:first-child {flex:1;min-width:130px}
+.fb-selection-tools button {padding:.28rem .5rem;font-size:.72rem;white-space:nowrap}
+.fb-selection-tools .fb-font-size {color:#d1d7d3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tool-select .fb-canvas [data-board-type="text"] {cursor:grab}
+@media(max-width:520px){.fb-pages{padding:.1rem .65rem .55rem}.fb-new-page{padding:.3rem .5rem}.fb-selection-tools{padding:.4rem .55rem}}
